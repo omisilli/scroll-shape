@@ -11,7 +11,17 @@
  *     moving across it — flat as it starts, most bent halfway, flat as it
  *     lands. A full-screen menu.
  *
- * Both return a GSAP tween: put it on your own timeline, with your own
+ *   - morphClip(picture, { gsap, viewBox, from, to }): a picture (or any
+ *     element) clipped by a shape that turns into another — its sides
+ *     curve, wave, fold. The shape is in the element's own box: no
+ *     measuring, any size.
+ *   - morphBand(section, { gsap, side, viewBox, from, to }): a band in the
+ *     ground's colour at the element's top or bottom, its edge turning from
+ *     one shape into another — the picture under it seems to bend.
+ *   Ready shapes for both, after Codrops' On-Scroll Path Animations (MIT):
+ *   shapes.side, .wave, .band, .blob (pictures); .arch, .dip, .ripple (bands).
+ *
+ * All return a GSAP tween: put it on your own timeline, with your own
  * ScrollTrigger — or play it as it is. GSAP is yours: pass it in, no second
  * copy. With Lenis, connect the two with gsap-connector.
  *
@@ -33,6 +43,11 @@
  *
  * Reduced motion: a bending edge rests as it ends; a panel opens and
  * closes at once.
+ *
+ * A morph: from and to drawn with the same commands, only the numbers
+ * differing (as Codrops draws them) — each number goes from one to the
+ * other. Else the shape jumps half way, and the console says why. A band's
+ * path is drawn for the top; at the bottom it is mirrored.
  *
  * React: call them inside useGSAP and return releaseScrollShape(element)
  * as the cleanup — what was added taken away, the element as it was.
@@ -64,6 +79,20 @@ export type RevealEdgeOptions<T> = Vars & {
     origin?: "top" | "bottom";
 };
 
+/* A shape that turns into another: two paths drawn in one viewBox, with
+   the same commands. */
+export type Shape = { viewBox: string; from: string; to: string };
+
+export type MorphClipOptions<T> = Vars & Shape & { gsap: GsapLike<T> };
+
+export type MorphBandOptions<T> = Vars &
+    Shape & {
+        gsap: GsapLike<T>;
+        /* Where the band sits: the element's top or its bottom. The path
+           is drawn for the top; at the bottom, mirrored. Default "top". */
+        side?: "top" | "bottom";
+    };
+
 type Way = "shape" | "clip" | "cap";
 type Kind = { type: "bend"; side: "top" | "bottom" } | { type: "reveal"; origin: "top" | "bottom" };
 
@@ -94,6 +123,9 @@ const FILL = "data-pg-scroll-shape-fill";
 const BEND = "--pg-scroll-shape-bend";
 const PROGRESS = "--pg-scroll-shape-progress";
 const HEIGHT = "--pg-scroll-shape-height";
+const MORPH = "data-pg-scroll-shape-morph";
+const BAND = "data-pg-scroll-shape-band";
+const GROUND = "--pg-scroll-shape-ground";
 const SVG = "http://www.w3.org/2000/svg";
 
 const lives = new WeakMap<HTMLElement, Live>();
@@ -125,6 +157,12 @@ function colourOf(el: HTMLElement): string {
 
 /* Let go of an element: what was added taken away, the element as it was. */
 export function releaseScrollShape(element: HTMLElement): void {
+    morphs.get(element)?.forEach((morph) => dropMorph(morph));
+    releaseEdge(element);
+}
+
+/* An edge (bendEdge, revealEdge) let go of. */
+function releaseEdge(element: HTMLElement): void {
     const live = lives.get(element);
     if (!live) return;
     live.observer.disconnect();
@@ -149,26 +187,31 @@ function takeDown(live: Live): void {
     el.removeAttribute(WAY);
 }
 
+/* A clipPath of its own, with one path, in a hidden SVG shared by all. */
+function newClip(units: "userSpaceOnUse" | "objectBoundingBox"): [SVGClipPathElement, SVGPathElement] {
+    if (!defs) {
+        defs = document.createElementNS(SVG, "svg");
+        defs.setAttribute("width", "0");
+        defs.setAttribute("height", "0");
+        defs.setAttribute("aria-hidden", "true");
+        defs.style.position = "absolute";
+    }
+    if (!defs.isConnected) document.body.append(defs);
+    const clip = document.createElementNS(SVG, "clipPath");
+    clip.id = `pg-scroll-shape-${++clipCount}`;
+    clip.setAttribute("clipPathUnits", units);
+    const path = document.createElementNS(SVG, "path");
+    clip.append(path);
+    defs.append(clip);
+    return [clip, path];
+}
+
 /* The way's parts, in. */
 function setUp(live: Live): void {
     const { el, kind, way } = live;
     el.setAttribute(WAY, way);
     if (way === "clip") {
-        if (!defs) {
-            defs = document.createElementNS(SVG, "svg");
-            defs.setAttribute("width", "0");
-            defs.setAttribute("height", "0");
-            defs.setAttribute("aria-hidden", "true");
-            defs.style.position = "absolute";
-            document.body.append(defs);
-        }
-        if (!defs.isConnected) document.body.append(defs);
-        const clip = document.createElementNS(SVG, "clipPath");
-        clip.id = `pg-scroll-shape-${++clipCount}`;
-        clip.setAttribute("clipPathUnits", "userSpaceOnUse");
-        const path = document.createElementNS(SVG, "path");
-        clip.append(path);
-        defs.append(clip);
+        const [clip, path] = newClip("userSpaceOnUse");
         live.clip = clip;
         live.path = path;
         el.style.clipPath = `url(#${clip.id})`;
@@ -261,7 +304,10 @@ function sameKind(a: Kind, b: Kind): boolean {
 function liveOf(el: HTMLElement, kind: Kind, start: number): Live {
     const known = lives.get(el);
     if (known && sameKind(known.kind, kind)) return known;
-    if (known) releaseScrollShape(el);
+    if (known) releaseEdge(el);
+    // An edge clips the element: a morphClip on it gives way.
+    const clipped = morphs.get(el)?.get("clip");
+    if (clipped) dropMorph(clipped);
     if (kind.type === "bend") el.setAttribute(SIDE, kind.side);
     else el.setAttribute(REVEAL, kind.origin);
     // The value draws itself whenever it is written: by a tween's render,
@@ -337,3 +383,194 @@ export function revealEdge<T>(element: HTMLElement, options: RevealEdgeOptions<T
         ...(reduced() ? { duration: 0 } : {}),
     });
 }
+
+/* --- Morphs: a path turning into another --- */
+
+type Place = "clip" | "top" | "bottom";
+
+type Morph = {
+    el: HTMLElement;
+    place: Place;
+    /* The clipPath (morphClip) or the band's svg (morphBand). */
+    node: Element;
+    /* What the tween moves: 0 the first shape, 1 the second. */
+    target: { value: number };
+    /* morphClip: the element's own inline clip-path, put back on release. */
+    inline: string;
+};
+
+const morphs = new WeakMap<HTMLElement, Map<Place, Morph>>();
+
+/* A path's commands and numbers, in order. */
+const TOKEN = /[a-zA-Z]|-?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?/g;
+const isCommand = (token: string) => /^[a-zA-Z]$/.test(token);
+
+/* The path between two: each number from its value in one to its value in
+   the other. Drawn with other commands, it cannot be — it jumps half way. */
+function between(from: string, to: string): (v: number) => string {
+    const a = from.match(TOKEN) ?? [];
+    const b = to.match(TOKEN) ?? [];
+    const same = a.length === b.length && a.every((t, i) => (isCommand(t) ? t === b[i] : !isCommand(b[i])));
+    if (!same) {
+        console.warn(
+            "scroll-shape: `from` and `to` are not drawn with the same commands, so one cannot turn into the other — the shape jumps half way instead.",
+            { from, to },
+        );
+        return (v) => (v < 0.5 ? from : to);
+    }
+    const start = a.map(Number);
+    const end = b.map(Number);
+    return (v) =>
+        a.map((t, i) => (isCommand(t) ? t : String(Math.round((start[i] + (end[i] - start[i]) * v) * 1000) / 1000))).join(" ");
+}
+
+/* The ground a band is drawn in: the colour behind the element — the first
+   ancestor with a background colour of its own. */
+function groundOf(el: HTMLElement): string {
+    for (let at = el.parentElement; at; at = at.parentElement) {
+        const colour = getComputedStyle(at).backgroundColor;
+        if (colour && colour !== "transparent" && !/^rgba\(.*,\s*0\)$/.test(colour)) return colour;
+    }
+    return "Canvas";
+}
+
+function dropMorph(morph: Morph): void {
+    const { el, place } = morph;
+    morph.node.remove();
+    if (place === "clip") el.style.clipPath = morph.inline;
+    const all = morphs.get(el);
+    all?.delete(place);
+    if (!all?.size) {
+        morphs.delete(el);
+        el.removeAttribute(MORPH);
+    }
+}
+
+function morphOf(el: HTMLElement, place: Place, shape: Shape): Morph {
+    const known = morphs.get(el)?.get(place);
+    if (known) dropMorph(known);
+    // A morphClip clips the element: an edge on it gives way.
+    if (place === "clip") releaseEdge(el);
+    const [x = 0, y = 0, w = 1, h = 1] = shape.viewBox.trim().split(/[\s,]+/).map(Number);
+    const path = document.createElementNS(SVG, "path");
+    let node: Element;
+    if (place === "clip") {
+        // In the element's own 0–1 box: the path scaled down from its viewBox.
+        const [clip, clipPath] = newClip("objectBoundingBox");
+        clip.replaceChild(path, clipPath);
+        path.setAttribute("transform", `scale(${1 / w} ${1 / h}) translate(${-x} ${-y})`);
+        node = clip;
+    } else {
+        const svg = document.createElementNS(SVG, "svg");
+        svg.setAttribute(BAND, place);
+        svg.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
+        svg.setAttribute("preserveAspectRatio", "none");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.setProperty(GROUND, groundOf(el));
+        // Drawn for the top: at the bottom, turned upside down in its box.
+        if (place === "bottom") path.setAttribute("transform", `matrix(1 0 0 -1 0 ${2 * y + h})`);
+        svg.append(path);
+        node = svg;
+    }
+    const shapeAt = between(shape.from, shape.to);
+    let value = 0;
+    const morph: Morph = {
+        el,
+        place,
+        node,
+        target: {
+            get value() {
+                return value;
+            },
+            set value(next: number) {
+                value = next;
+                // Let go of: a tween still running draws nothing.
+                if (morphs.get(el)?.get(place) === morph) path.setAttribute("d", shapeAt(next));
+            },
+        },
+        inline: el.style.clipPath,
+    };
+    if (!morphs.has(el)) morphs.set(el, new Map());
+    morphs.get(el)!.set(place, morph);
+    el.setAttribute(MORPH, "");
+    if (place === "clip") el.style.clipPath = `url(#${node.id})`;
+    else el.append(node);
+    return morph;
+}
+
+/* The tween: 0 → 1, the first shape to the second, drawn by the setter.
+   Reduced motion: the second shape, still. */
+function morphTween<T>(gsap: GsapLike<T>, morph: Morph, vars: Vars): T {
+    const start = reduced() ? 1 : 0;
+    morph.target.value = start;
+    return gsap.to(morph.target, { ease: "none", ...vars, value: 1 });
+}
+
+export function morphClip<T>(element: HTMLElement, options: MorphClipOptions<T>): T {
+    const { gsap, viewBox, from, to, ...vars } = options;
+    return morphTween(gsap, morphOf(element, "clip", { viewBox, from, to }), vars);
+}
+
+export function morphBand<T>(element: HTMLElement, options: MorphBandOptions<T>): T {
+    const { gsap, viewBox, from, to, side = "top", ...vars } = options;
+    return morphTween(gsap, morphOf(element, side, { viewBox, from, to }), vars);
+}
+
+/* --- Ready shapes ---
+   After Codrops' "On-Scroll Path Animations" (Manoela Ilic, MIT):
+   github.com/codrops/OnScrollPathAnimations. */
+export const shapes: {
+    /* Pictures (morphClip). */
+    side: Shape;
+    wave: Shape;
+    band: Shape;
+    blob: Shape;
+    /* Bands (morphBand). Drawn for the top. */
+    arch: Shape;
+    dip: Shape;
+    ripple: Shape;
+} = {
+    // Straight sides that curve in, unevenly, as it goes. Tall: 2 by 3.
+    side: {
+        viewBox: "0 0 500 750",
+        from: "M 0 0 L 500 0 C 500 599.6 500 677.1 500 750 L 0 750 C 0 205 0 105 0 0 Z",
+        to: "M 0 0 L 500 0 C 331 608 485 551 500 750 L 0 750 C 120 281 7 296 0 0 Z",
+    },
+    // Both sides waving, the wave turning over. Tall: 2 by 3.
+    wave: {
+        viewBox: "0 0 500 751",
+        from: "M 50 0 L 500 1 C 397.3 110.7 380.7 235.5 450 375.5 C 519.3 515.5 519.3 640.7 450 751 L 0 751 C 100.7 624.7 120.7 499.5 60 375.5 C -0.7 251.5 -4 126.3 50 0 Z",
+        to: "M 0 0 L 450 1 C 508 97 508 221.8 450 375.5 C 392 529.2 408.7 654.3 500 751 L 50 751 C -6.7 600.3 -3.3 475.2 60 375.5 C 123.3 275.8 103.3 150.7 0 0 Z",
+    },
+    // A band arched up that sags down — so each fits into the one above.
+    // Wide: 1000 by 715.
+    band: {
+        viewBox: "0 0 1000 715",
+        from: "M 0 169 C 174 56.3 343.7 0 509 0 C 674.3 0 838 46.3 1000 169 L 1000 525 C 831.3 383 664.6 312 500 312 C 335.4 312 168.7 383 0 525 L 0 169 Z",
+        to: "M 0 169 C 186.7 325 362.7 403 528 403 C 693.3 403 850.7 315 1000 169 L 1000 525 C 843.9 651.7 683.6 715 519 715 C 354.4 715 181.4 651.7 0 525 L 0 169 Z",
+    },
+    // A round blob that stretches and turns. Square.
+    blob: {
+        viewBox: "0 0 600 600",
+        from: "M494.246 145.646c25 39 10.2 103.8-1.2 157.2-11.4 53.4-19.5 95.3-44.5 129.3-25 34-66.9 60.1-120.6 71.7-53.6 11.7-118.9 9-163.7-25-44.8-34-69.2-99.3-71.9-167.3-2.7-68 16.2-138.7 61-177.7 44.9-39 115.6-46.3 183.4-43.4 67.7 3 132.5 16.2 157.5 55.2",
+        to: "M422.248 192.542c44.2 49.2 94.8 86.9 111.3 141.1 16.5 54.2-1.1 124.9-45.3 161.8-44.2 36.8-114.9 39.7-167.9 22.1-53.1-17.7-88.4-56-137.1-92.9-48.6-36.8-110.6-72.1-121.2-118.1-10.6-46 30.1-102.5 78.8-151.7 48.7-49.2 105.2-90.9 152.4-81.5 47.1 9.4 84.8 70 129 119.2",
+    },
+    // The edge rises like an arch: the ground comes down at the corners.
+    arch: {
+        viewBox: "0 0 100 10",
+        from: "M 0 0 L 100 0 L 100 0 C 75 0 25 0 0 0 Z",
+        to: "M 0 0 L 100 0 L 100 10 C 75 -3 25 -3 0 10 Z",
+    },
+    // The edge dips: the ground hangs down in the middle.
+    dip: {
+        viewBox: "0 0 100 10",
+        from: "M 0 0 C 40 0 60 0 100 0 L 0 0 Z",
+        to: "M 0 0 C 40 10 60 10 100 0 L 0 0 Z",
+    },
+    // Two dips side by side.
+    ripple: {
+        viewBox: "0 0 100 10",
+        from: "M 0 0 C 23 0 35 0 50 0 C 65 0 74 0 100 0 L 0 0 Z",
+        to: "M 0 0 C 17 21.6 35.2 1.2 50 1.4 C 65.2 1.5 83 21.6 100 0 L 0 0 Z",
+    },
+};

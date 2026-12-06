@@ -8,7 +8,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>scroll-shape — example</title>
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.2.0/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.0/index.css" />
         <!-- Only takes effect with ?lenis: it styles html.lenis. -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
         <style>
@@ -250,6 +250,8 @@
             }
             /* A picture the width of the page, a band at its top and bottom. */
             .bleed {
+                /* The bands' height. */
+                --pg-scroll-shape-depth: clamp(4rem, 12vw, 9.5rem);
                 position: relative;
                 height: 100svh;
             }
@@ -259,21 +261,6 @@
             }
             .bleed .pg-imageGroup img {
                 object-position: 50% 100%;
-            }
-            .sep {
-                position: absolute;
-                left: 0;
-                z-index: 1;
-                width: 100%;
-                height: clamp(4rem, 12vw, 9.5rem);
-                fill: var(--tea-bg);
-                pointer-events: none;
-            }
-            .sep-up {
-                top: -1px;
-            }
-            .sep-down {
-                bottom: -1px;
             }
             .bleed-title {
                 position: absolute;
@@ -604,41 +591,6 @@
         </script>
     </head>
     <body>
-        <!-- The pictures' shapes: Codrops' demo (MIT), each from its d to its
-             data-path-to. In the picture's 0–1 box: the path drawn at
-             Codrops' size, scaled down by its transform. -->
-        <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-            <defs>
-                <clipPath id="tea-side" clipPathUnits="objectBoundingBox">
-                    <path transform="scale(0.002 0.0013333)" d="M 0 0 L 500 0 C 500 599.6 500 677.1 500 750 L 0 750 C 0 205 0 105 0 0 Z" data-path-to="M 0 0 L 500 0 C 331 608 485 551 500 750 L 0 750 C 120 281 7 296 0 0 Z" />
-                </clipPath>
-                <clipPath id="tea-wave-1" clipPathUnits="objectBoundingBox">
-                    <path transform="scale(0.002 0.0013316)" d="M 50 0 L 500 1 C 397.3 110.7 380.7 235.5 450 375.5 C 519.3 515.5 519.3 640.7 450 751 L 0 751 C 100.7 624.7 120.7 499.5 60 375.5 C -0.7 251.5 -4 126.3 50 0 Z" data-path-to="M 0 0 L 450 1 C 508 97 508 221.8 450 375.5 C 392 529.2 408.7 654.3 500 751 L 50 751 C -6.7 600.3 -3.3 475.2 60 375.5 C 123.3 275.8 103.3 150.7 0 0 Z" />
-                </clipPath>
-                <clipPath id="tea-wave-2" clipPathUnits="objectBoundingBox">
-                    <path transform="scale(0.002 0.0013316)" d="M 50 0 L 500 1 C 397.3 110.7 380.7 235.5 450 375.5 C 519.3 515.5 519.3 640.7 450 751 L 0 751 C 100.7 624.7 120.7 499.5 60 375.5 C -0.7 251.5 -4 126.3 50 0 Z" data-path-to="M 0 0 L 450 1 C 508 97 508 221.8 450 375.5 C 392 529.2 408.7 654.3 500 751 L 50 751 C -6.7 600.3 -3.3 475.2 60 375.5 C 123.3 275.8 103.3 150.7 0 0 Z" />
-                </clipPath>
-                <clipPath id="tea-wave-3" clipPathUnits="objectBoundingBox">
-                    <path transform="scale(0.002 0.0013316)" d="M 50 0 L 500 1 C 397.3 110.7 380.7 235.5 450 375.5 C 519.3 515.5 519.3 640.7 450 751 L 0 751 C 100.7 624.7 120.7 499.5 60 375.5 C -0.7 251.5 -4 126.3 50 0 Z" data-path-to="M 0 0 L 450 1 C 508 97 508 221.8 450 375.5 C 392 529.2 408.7 654.3 500 751 L 50 751 C -6.7 600.3 -3.3 475.2 60 375.5 C 123.3 275.8 103.3 150.7 0 0 Z" />
-                </clipPath>
-                <clipPath id="tea-wave-4" clipPathUnits="objectBoundingBox">
-                    <path transform="scale(0.002 0.0013316)" d="M 50 0 L 500 1 C 397.3 110.7 380.7 235.5 450 375.5 C 519.3 515.5 519.3 640.7 450 751 L 0 751 C 100.7 624.7 120.7 499.5 60 375.5 C -0.7 251.5 -4 126.3 50 0 Z" data-path-to="M 0 0 L 450 1 C 508 97 508 221.8 450 375.5 C 392 529.2 408.7 654.3 500 751 L 50 751 C -6.7 600.3 -3.3 475.2 60 375.5 C 123.3 275.8 103.3 150.7 0 0 Z" />
-                </clipPath>
-                <clipPath id="tea-band-1" clipPathUnits="objectBoundingBox">
-                    <path transform="scale(0.001 0.0013986)" d="M 0 169 C 174 56.3 343.7 0 509 0 C 674.3 0 838 46.3 1000 169 L 1000 525 C 831.3 383 664.6 312 500 312 C 335.4 312 168.7 383 0 525 L 0 169 Z" data-path-to="M 0 169 C 186.7 325 362.7 403 528 403 C 693.3 403 850.7 315 1000 169 L 1000 525 C 843.9 651.7 683.6 715 519 715 C 354.4 715 181.4 651.7 0 525 L 0 169 Z" />
-                </clipPath>
-                <clipPath id="tea-band-2" clipPathUnits="objectBoundingBox">
-                    <path transform="scale(0.001 0.0013986)" d="M 0 169 C 174 56.3 343.7 0 509 0 C 674.3 0 838 46.3 1000 169 L 1000 525 C 831.3 383 664.6 312 500 312 C 335.4 312 168.7 383 0 525 L 0 169 Z" data-path-to="M 0 169 C 186.7 325 362.7 403 528 403 C 693.3 403 850.7 315 1000 169 L 1000 525 C 843.9 651.7 683.6 715 519 715 C 354.4 715 181.4 651.7 0 525 L 0 169 Z" />
-                </clipPath>
-                <clipPath id="tea-band-3" clipPathUnits="objectBoundingBox">
-                    <path transform="scale(0.001 0.0013986)" d="M 0 169 C 174 56.3 343.7 0 509 0 C 674.3 0 838 46.3 1000 169 L 1000 525 C 831.3 383 664.6 312 500 312 C 335.4 312 168.7 383 0 525 L 0 169 Z" data-path-to="M 0 169 C 186.7 325 362.7 403 528 403 C 693.3 403 850.7 315 1000 169 L 1000 525 C 843.9 651.7 683.6 715 519 715 C 354.4 715 181.4 651.7 0 525 L 0 169 Z" />
-                </clipPath>
-                <clipPath id="tea-blob" clipPathUnits="objectBoundingBox">
-                    <path transform="scale(0.0016667 0.0016667)" d="M494.246 145.646c25 39 10.2 103.8-1.2 157.2-11.4 53.4-19.5 95.3-44.5 129.3-25 34-66.9 60.1-120.6 71.7-53.6 11.7-118.9 9-163.7-25-44.8-34-69.2-99.3-71.9-167.3-2.7-68 16.2-138.7 61-177.7 44.9-39 115.6-46.3 183.4-43.4 67.7 3 132.5 16.2 157.5 55.2" data-path-to="M422.248 192.542c44.2 49.2 94.8 86.9 111.3 141.1 16.5 54.2-1.1 124.9-45.3 161.8-44.2 36.8-114.9 39.7-167.9 22.1-53.1-17.7-88.4-56-137.1-92.9-48.6-36.8-110.6-72.1-121.2-118.1-10.6-46 30.1-102.5 78.8-151.7 48.7-49.2 105.2-90.9 152.4-81.5 47.1 9.4 84.8 70 129 119.2" />
-                </clipPath>
-            </defs>
-        </svg>
-
         <div class="status" id="status"></div>
 
         <main class="page">
@@ -738,21 +690,17 @@
                 <h2 class="serif">Pictures that bend</h2>
                 <p>
                     The same idea on pictures, the way Codrops' "How to Animate SVG Shapes on Scroll" does it: a
-                    path with a shape to start from and one to end at, and GSAP moving one into the other while its
-                    picture crosses the screen. A band in the ground's colour at a picture's edge — the picture seems
-                    to bend; or the picture itself clipped by the shape — its sides curve, wave, turn.
+                    shape to start from and one to end at, turning into each other while the picture crosses the
+                    screen. <code>morphBand</code>: a band in the ground's colour at a picture's edge — the picture
+                    seems to bend. <code>morphClip</code>: the picture itself clipped by the shape — its sides curve,
+                    wave, turn. The shapes here are the package's ready ones, <code>shapes</code>; the first
+                    picture's bands are paths of its own.
                 </p>
                 <p class="note">Pictures: Unsplash, by way of the Codrops demo — kept beside this page, not linked.</p>
             </div>
 
-            <section class="bleed" data-morph>
+            <section class="bleed" data-bands="own own">
                 <div class="pg-imageGroup"><img src="./images/tea-01.jpg" alt="" loading="lazy" /></div>
-                <svg class="sep sep-up" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M 0 0 C 37 0 70 0 100 0 L 0 0 Z" data-path-to="M 0 0 C 35 21 70 0 100 0 L 0 0 Z" />
-                </svg>
-                <svg class="sep sep-down" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M 0 0 C 18 1 61 9 100 0 L 100 10 H 0 Z" data-path-to="M 0 0 C 29 6 78 17 100 0 L 100 10 H 0 Z" />
-                </svg>
             </section>
 
             <section class="sides">
@@ -764,63 +712,51 @@
                         could be a picture too.
                     </p>
                 </div>
-                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-side)">
+                <div class="pg-imageGroup clip-tall" data-clip="side">
                     <img src="./images/tea-02.jpg" alt="" loading="lazy" />
                 </div>
             </section>
 
-            <section class="bleed" data-morph>
+            <section class="bleed" data-bands="dip arch">
                 <div class="pg-imageGroup"><img src="./images/tea-03.jpg" alt="" loading="lazy" /></div>
-                <svg class="sep sep-up" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M 0 0 C 40 0 60 0 100 0 L 0 0 Z" data-path-to="M 0 0 C 40 10 60 10 100 0 L 0 0 Z" />
-                </svg>
-                <svg class="sep sep-down" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M 0 0 C 40 0 60 0 100 0 L 100 10 H 0 Z" data-path-to="M 0 0 C 25 13 75 13 100 0 L 100 10 H 0 Z" />
-                </svg>
                 <div class="bleed-title serif"><span>A study of</span><strong>Patience</strong></div>
             </section>
 
             <section class="pairs">
-                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-wave-1)">
+                <div class="pg-imageGroup clip-tall" data-clip="wave">
                     <img src="./images/tea-04.jpg" alt="" loading="lazy" />
                 </div>
-                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-wave-2)">
+                <div class="pg-imageGroup clip-tall" data-clip="wave">
                     <img src="./images/tea-05.jpg" alt="" loading="lazy" />
                 </div>
-                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-wave-3)">
+                <div class="pg-imageGroup clip-tall" data-clip="wave">
                     <img src="./images/tea-06.jpg" alt="" loading="lazy" />
                 </div>
-                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-wave-4)">
+                <div class="pg-imageGroup clip-tall" data-clip="wave">
                     <img src="./images/tea-07.jpg" alt="" loading="lazy" />
                 </div>
             </section>
 
-            <section class="bleed" data-morph>
+            <section class="bleed" data-bands="ripple ripple">
                 <div class="pg-imageGroup"><img src="./images/tea-03.jpg" alt="" loading="lazy" /></div>
-                <svg class="sep sep-up" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M 0 0 C 23 0 35 0 50 0 C 65 0 74 0 100 0 L 0 0 Z" data-path-to="M 0 0 C 17 21.6 35.2 1.2 50 1.4 C 65.2 1.5 83 21.6 100 0 L 0 0 Z" />
-                </svg>
-                <svg class="sep sep-down" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M 24 0 C 33 0 30 0 49 0 C 64 0 65 0.1 74 0 C 83 0 82 0 100 0 L 100 10 L 0 10 L 0 0 C 11 0 15 0.1 24 0 Z" data-path-to="M 24 0 C 33 0 37 10 49 10 C 61 10 65 0.1 74 0 C 83 0 90 10 100 0 L 100 10 L 0 10 L 0 0 C 9 7 15 0.1 24 0 Z" />
-                </svg>
                 <div class="bleed-title serif"><span>The language of</span><strong>Steam</strong></div>
             </section>
 
             <section class="stacked">
                 <p class="interlude serif">slow · warm · still</p>
-                <div class="pg-imageGroup clip-wide" data-morph style="clip-path: url(#tea-band-1)">
+                <div class="pg-imageGroup clip-wide" data-clip="band">
                     <img src="./images/tea-08.jpg" alt="" loading="lazy" />
                 </div>
-                <div class="pg-imageGroup clip-wide" data-morph style="clip-path: url(#tea-band-2)">
+                <div class="pg-imageGroup clip-wide" data-clip="band">
                     <img src="./images/tea-09.jpg" alt="" loading="lazy" />
                 </div>
-                <div class="pg-imageGroup clip-wide" data-morph style="clip-path: url(#tea-band-3)">
+                <div class="pg-imageGroup clip-wide" data-clip="band">
                     <img src="./images/tea-10.jpg" alt="" loading="lazy" />
                 </div>
             </section>
 
             <section class="dark">
-                <div class="pg-imageGroup clip-square" data-morph style="clip-path: url(#tea-blob)">
+                <div class="pg-imageGroup clip-square" data-clip="blob">
                     <img src="./images/tea-11.jpg" alt="" loading="lazy" />
                 </div>
                 <h2 class="serif">Still<br />water</h2>
@@ -898,7 +834,14 @@
         <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/CustomEase.min.js"></script>
         <script type="module">
-            import { bendEdge, revealEdge, releaseScrollShape } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.2.0/dist/index.js";
+            import {
+                bendEdge,
+                revealEdge,
+                releaseScrollShape,
+                morphClip,
+                morphBand,
+                shapes,
+            } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.0/dist/index.js";
             import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
             const { gsap, ScrollTrigger, CustomEase } = window;
             gsap.registerPlugin(ScrollTrigger, CustomEase);
@@ -960,17 +903,33 @@
                 }
             });
 
-            // --- Pictures: each path from its d to its data-path-to while
-            // its picture crosses the screen — the band paths inside it, and
-            // the path of the clipPath it is clipped by. ---
-            document.querySelectorAll("[data-morph]").forEach((el) => {
-                const clipId = el.style.clipPath.match(/#([\w-]+)/)?.[1];
-                const paths = [
-                    ...el.querySelectorAll("path[data-path-to]"),
-                    ...(clipId ? document.getElementById(clipId).querySelectorAll("path[data-path-to]") : []),
-                ];
-                const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub } });
-                paths.forEach((path) => tl.to(path, { attr: { d: path.dataset.pathTo }, ease: "none" }, 0));
+            // --- Pictures: a shape turning into another while the picture
+            // crosses the screen — morphClip on the picture, morphBand at a
+            // wide picture's top and bottom. ---
+            const crossing = (el) =>
+                gsap.timeline({ scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub } });
+            document.querySelectorAll("[data-clip]").forEach((el) => {
+                crossing(el).add(morphClip(el, { gsap, ...shapes[el.dataset.clip] }));
+            });
+            // Bands of one's own: two paths in one viewBox, with the same
+            // commands; drawn for the top — at the bottom, mirrored.
+            const own = {
+                top: {
+                    viewBox: "0 0 100 10",
+                    from: "M 0 0 C 37 0 70 0 100 0 L 0 0 Z",
+                    to: "M 0 0 C 35 21 70 0 100 0 L 0 0 Z",
+                },
+                bottom: {
+                    viewBox: "0 0 100 10",
+                    from: "M 0 10 C 18 9 61 1 100 10 L 100 0 H 0 Z",
+                    to: "M 0 10 C 29 4 78 -7 100 10 L 100 0 H 0 Z",
+                },
+            };
+            document.querySelectorAll("[data-bands]").forEach((el) => {
+                const [top, bottom] = el.dataset.bands.split(" ");
+                crossing(el)
+                    .add(morphBand(el, { gsap, side: "top", ...(top === "own" ? own.top : shapes[top]) }), 0)
+                    .add(morphBand(el, { gsap, side: "bottom", ...(bottom === "own" ? own.bottom : shapes[bottom]) }), 0);
             });
 
             document.getElementById("to-top").addEventListener("click", (e) => {

@@ -4,9 +4,11 @@
  * What you set, on the element (or any ancestor):
  *   --pg-scroll-shape-way    shape (default) | clip | cap
  *   --pg-scroll-shape-depth  how far a bending edge goes out at most
- *                            (bendEdge). Default clamp(1rem, 4vw, 4rem).
- *   --pg-scroll-shape-color  cap's colour. Default: the element's
- *                            background colour.
+ *                            (bendEdge); a band's height (morphBand).
+ *                            Default clamp(1rem, 4vw, 4rem).
+ *   --pg-scroll-shape-color  cap's colour — default the element's
+ *                            background colour; a band's — default the
+ *                            colour behind the element.
  *
  * What the script writes: --pg-scroll-shape-bend (bendEdge, 0 flat, 1 the
  * full arch), --pg-scroll-shape-progress (revealEdge, 0 closed, 1 open),
@@ -21,7 +23,7 @@
 
 /* The band and the arch are placed against the element. A position of
    your own wins. */
-:where([data-pg-scroll-shape-side], [data-pg-scroll-shape-reveal]) {
+:where([data-pg-scroll-shape-side], [data-pg-scroll-shape-reveal], [data-pg-scroll-shape-morph]) {
     position: relative;
 }
 
@@ -163,4 +165,25 @@
     transform-origin: 50% 100%;
     transform: translateY(calc(var(--pg-scroll-shape-progress, 0) * var(--pg-scroll-shape-height, 100vh) * -1 + 1px))
         scaleY(calc(2 * min(var(--pg-scroll-shape-progress, 0), 1 - var(--pg-scroll-shape-progress, 0))));
+}
+
+/* --- morphBand ---
+   A band in the ground's colour across the element's top or bottom, over
+   its content — a pixel past the edge, so no seam shows. Its path, from
+   the script. Content of yours that should stay above it: z-index 2. */
+[data-pg-scroll-shape-band] {
+    position: absolute;
+    left: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: var(--pg-scroll-shape-depth, clamp(1rem, 4vw, 4rem));
+    fill: var(--pg-scroll-shape-color, var(--pg-scroll-shape-ground));
+    pointer-events: none;
+}
+[data-pg-scroll-shape-band="top"] {
+    top: -1px;
+}
+[data-pg-scroll-shape-band="bottom"] {
+    bottom: -1px;
 }

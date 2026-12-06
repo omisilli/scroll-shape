@@ -1,14 +1,14 @@
 # scroll-shape
 
-Edges that bend: a section whose top comes into view curved like an arch
-and flattens as you scroll on, a footer whose top comes in flat and bends
-as the page ends, a full-screen menu whose edge sweeps down curved and
-lands straight. Driven by your own GSAP — on your own ScrollTrigger, with
-or without Lenis — and drawn three ways, chosen in CSS, so each screen
-size can have its own.
+Shapes that move with the scroll. Edges that bend: a section whose top
+comes into view curved like an arch and flattens as you scroll on, a
+footer whose top comes in flat and bends as the page ends, a full-screen
+menu whose edge sweeps down curved and lands straight. Shapes that turn
+into others: a picture whose sides curve and wave, a band at a picture's
+edge that makes it seem to bend. Driven by your own GSAP — on your own
+ScrollTrigger, with or without Lenis.
 
-> **In development.** 0.2.0 has the edges. Next: shapes that morph with
-> the scroll — an SVG divider, a picture's outline (0.3.0), then edges
+> **In development.** 0.3.0 has the edges and the morphs. Next: edges
 > that lean with the scroll's speed (0.4.0). The first stable release
 > will be 1.0.0.
 
@@ -19,7 +19,7 @@ npm install @plusguard/gsap-connector   # with Lenis
 ```
 
 ```ts
-import { bendEdge, revealEdge, releaseScrollShape } from "@plusguard/scroll-shape";
+import { bendEdge, revealEdge, morphClip, morphBand, shapes, releaseScrollShape } from "@plusguard/scroll-shape";
 import "@plusguard/scroll-shape/index.css";
 ```
 
@@ -30,11 +30,11 @@ so the page has one copy. On a page with Lenis, connect the two with
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.2.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.0/index.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
-    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.2.0/dist/index.js";
+    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.0/dist/index.js";
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
     // …
@@ -122,7 +122,93 @@ poppr.be's timing: `duration: 1` in, `0.5` out, its ease
 `cubic-bezier(0.4, 0, 0, 1)` — with GSAP's CustomEase,
 `CustomEase.create("poppr", "M0,0 C0.4,0 0,1 1,1")` and `ease: "poppr"`.
 
-## Three ways to draw it
+## A shape that turns into another — `morphClip`, `morphBand`
+
+The way Codrops' "How to Animate SVG Shapes on Scroll" does it: a shape to
+start from and one to end at, turning into each other while the element
+crosses the screen.
+
+```ts
+const crossing = (el) =>
+    gsap.timeline({ scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
+
+// The picture itself clipped by the shape: its sides wave.
+crossing(picture).add(morphClip(picture, { gsap, ...shapes.wave }));
+
+// A band in the ground's colour at a wide picture's top and bottom.
+crossing(section)
+    .add(morphBand(section, { gsap, side: "top", ...shapes.dip }), 0)
+    .add(morphBand(section, { gsap, side: "bottom", ...shapes.arch }), 0);
+```
+
+**`morphClip`** clips the element (a picture's box, a video, a card) by
+the shape, in the element's own box: drawn for one size, it fits any —
+nothing is measured, nothing drawn again on a resize. Each element gets a
+`clipPath` of its own, so one shape serves many pictures.
+
+**`morphBand`** lays a band across the element's top or bottom, over its
+content, in the colour of the ground — the picture under it seems to
+bend. Its height: `--pg-scroll-shape-depth`. Its colour:
+`--pg-scroll-shape-color`, else the colour behind the element (the first
+ancestor with a background colour). Content that should stay above the
+band: `position: relative; z-index: 2`.
+
+| Option | |
+| ------ | --- |
+| `gsap` | Your GSAP. Required. |
+| `viewBox` | The box the paths are drawn in, as in SVG: `"0 0 500 750"`. Required. |
+| `from` | The path to start from. Required. |
+| `to` | The path to end at. Required. |
+| `side` | `morphBand`: `"top"` (default) or `"bottom"`. |
+| anything else | GSAP's own; `ease` defaults to `"none"`. |
+
+Both return a GSAP tween from `from` (0) to `to` (1).
+
+### Your own shapes
+
+Two paths in one `viewBox`, drawn with **the same commands** — only the
+numbers differ; each number goes from its value in one to its value in
+the other (no MorphSVG needed). Drawn otherwise, the shape jumps half way
+and the console says why. Draw the two in a vector tool from one path,
+moving points, not adding them.
+
+A band's path is drawn **for the top**: the ground at y = 0, the edge
+hanging down into the box. At the bottom the package turns it upside
+down.
+
+```ts
+morphBand(section, {
+    gsap,
+    side: "top",
+    viewBox: "0 0 100 10",
+    from: "M 0 0 C 37 0 70 0 100 0 L 0 0 Z",
+    to: "M 0 0 C 35 21 70 0 100 0 L 0 0 Z",
+});
+```
+
+### Ready shapes
+
+`shapes` — each `{ viewBox, from, to }`, spread into the options. After
+Codrops' [On-Scroll Path
+Animations](https://github.com/codrops/OnScrollPathAnimations) (MIT).
+
+| For `morphClip` | | Box |
+| --- | --- | --- |
+| `shapes.side` | straight sides that curve in, unevenly | 2 : 3 |
+| `shapes.wave` | both sides waving, the wave turning over | 2 : 3 |
+| `shapes.band` | a band arched up that sags down — stacked, each fits into the one above | 1000 : 715 |
+| `shapes.blob` | a round blob that stretches and turns | 1 : 1 |
+
+| For `morphBand` | |
+| --- | --- |
+| `shapes.arch` | the edge rises like an arch: the ground comes in at the corners |
+| `shapes.dip` | the edge dips: the ground hangs down in the middle |
+| `shapes.ripple` | two dips side by side |
+
+A clip shape fits best on an element of its box's proportions
+(`aspect-ratio`); on another, it stretches.
+
+## Three ways to draw an edge
 
 `--pg-scroll-shape-way`, on the element or any ancestor, in your CSS — a
 media query can pick another for another screen.
@@ -150,8 +236,8 @@ early:
 | You set | |
 | ------- | --- |
 | `--pg-scroll-shape-way` | `shape` (default), `clip` or `cap`. |
-| `--pg-scroll-shape-depth` | How far a bending edge goes out at most. Default `clamp(1rem, 4vw, 4rem)`. |
-| `--pg-scroll-shape-color` | `cap`'s colour. Default: the element's background colour. |
+| `--pg-scroll-shape-depth` | How far a bending edge goes out at most; a band's height. Default `clamp(1rem, 4vw, 4rem)`. |
+| `--pg-scroll-shape-color` | `cap`'s colour (default: the element's background colour); a band's (default: the colour behind the element). |
 
 | The script writes, on the element | |
 | --------------------------------- | --- |
@@ -160,6 +246,8 @@ early:
 | `data-pg-scroll-shape` | The way drawing it: `shape`, `clip`, `cap`. |
 | `data-pg-scroll-shape-side` | `bendEdge`: `top` or `bottom`. |
 | `data-pg-scroll-shape-reveal` | `revealEdge`: `top` or `bottom`. |
+| `data-pg-scroll-shape-morph` | `morphClip` or `morphBand` is on it. |
+| `data-pg-scroll-shape-band` | On a band's `<svg>`: `top` or `bottom`. |
 
 ## Good to know
 
@@ -173,8 +261,11 @@ early:
   that section can cover the arch.
 - On a new size — the window's, or the element's — it measures again, and
   reads `--pg-scroll-shape-way` again.
-- **Reduced motion:** a bending edge rests as it ends; a panel opens and
-  closes at once.
+- An element takes one clip: `morphClip` and an edge (`bendEdge`,
+  `revealEdge`) on the same element — the later one wins. A band and an
+  edge can share one.
+- **Reduced motion:** a bending edge rests as it ends, a morph as its
+  second shape; a panel opens and closes at once.
 - **React:** call them inside `useGSAP`, and return
   `() => releaseScrollShape(element)` as the cleanup — what was added
   taken away, the element as it was. Call it too before changing the way
@@ -186,7 +277,8 @@ early:
 The three ways one under the other, a footer in poppr.be's manner, a menu
 for each way; with and without Lenis (`?lenis=1`), one way alone
 (`?way=a|b|c`), the footer's way (`?footer=a|b|c`). Below, pictures whose
-shapes change with the scroll — what 0.3.0 will package.
+shapes change with the scroll: every ready shape, and bands of the
+page's own.
 
 The picture sections follow Codrops' [On-Scroll Path
 Animations](https://github.com/codrops/OnScrollPathAnimations) (MIT).
