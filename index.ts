@@ -9,7 +9,9 @@
  *     it is cut off.
  *   - revealEdge(panel, { gsap, to }): a panel that opens with its edge
  *     moving across it — flat as it starts, most bent halfway, flat as it
- *     lands. A full-screen menu.
+ *     lands — and closes by going on the way it came: its other edge
+ *     follows and it leaves at the far side (poppr.be's menu). Asked
+ *     while it moves, it waits for the move to end. A full-screen menu.
  *
  *   - morphClip(picture, { gsap, viewBox, from, to }): a picture (or any
  *     element) clipped by a shape that turns into another — its sides
@@ -72,7 +74,8 @@ export type BendEdgeOptions<T> = Vars & {
 
 export type RevealEdgeOptions<T> = Vars & {
     gsap: GsapLike<T>;
-    /* 1 open, 0 closed — from wherever the panel is now. */
+    /* 1 open, 0 closed. Asked while it moves, it waits for that move to
+       end (of calls made meanwhile, the last counts). */
     to: number;
     /* Where it opens from: its edge comes down from the top, or up from
        the bottom. Default "top". */
@@ -94,6 +97,9 @@ export type MorphBandOptions<T> = Vars &
     };
 
 type Way = "shape" | "clip" | "cap";
+
+/* What revealEdge needs of a GSAP tween. */
+type Playable = { play(): unknown; kill(): unknown; isActive(): boolean };
 type Kind = { type: "bend"; side: "top" | "bottom" } | { type: "reveal"; origin: "top" | "bottom" };
 
 type Live = {
@@ -102,6 +108,14 @@ type Live = {
     way: Way;
     /* What the tweens move: the bend, or how far open. */
     target: { value: number };
+    /* revealEdge: closing by going on — the panel held at the far side,
+       its other edge moving. */
+    leaving: boolean;
+    /* revealEdge: the move playing, where it goes, and the one waiting
+       for it to end. */
+    moving: Playable | null;
+    movingTo: number;
+    waiting: { move: Playable; begin: () => void } | null;
     width: number;
     height: number;
     depth: number;
@@ -118,6 +132,7 @@ type Live = {
 const WAY = "data-pg-scroll-shape";
 const SIDE = "data-pg-scroll-shape-side";
 const REVEAL = "data-pg-scroll-shape-reveal";
+const LEAVING = "data-pg-scroll-shape-leaving";
 const CAP = "data-pg-scroll-shape-cap";
 const FILL = "data-pg-scroll-shape-fill";
 const BEND = "--pg-scroll-shape-bend";
@@ -169,6 +184,7 @@ function releaseEdge(element: HTMLElement): void {
     takeDown(live);
     element.removeAttribute(SIDE);
     element.removeAttribute(REVEAL);
+    element.removeAttribute(LEAVING);
     element.style.removeProperty(BEND);
     element.style.removeProperty(PROGRESS);
     element.style.removeProperty(HEIGHT);
@@ -206,6 +222,30 @@ function newClip(units: "userSpaceOnUse" | "objectBoundingBox"): [SVGClipPathEle
     return [clip, path];
 }
 
+/* The side a revealing panel is held at: where it opens from — the far
+   side while it leaves. */
+function anchorOf(live: Live): "top" | "bottom" {
+    if (live.kind.type !== "reveal") return "top";
+    const { origin } = live.kind;
+    return live.leaving ? (origin === "top" ? "bottom" : "top") : origin;
+}
+
+/* cap's arch for a panel: on the moving edge, swelling away from the
+   panel — down under a panel held at the top, up over one at the bottom. */
+const ARCH_UNDER = "M0 0 Q50 200 100 0 Z";
+const ARCH_OVER = "M0 100 Q50 -100 100 100 Z";
+
+/* Leaving, or not: CSS and cap's arch told. */
+function setLeaving(live: Live, leaving: boolean): void {
+    if (live.leaving === leaving) return;
+    live.leaving = leaving;
+    if (leaving) live.el.setAttribute(LEAVING, "");
+    else live.el.removeAttribute(LEAVING);
+    if (live.way === "cap") {
+        live.parts[1]?.querySelector("path")?.setAttribute("d", anchorOf(live) === "top" ? ARCH_UNDER : ARCH_OVER);
+    }
+}
+
 /* The way's parts, in. */
 function setUp(live: Live): void {
     const { el, kind, way } = live;
@@ -240,8 +280,7 @@ function setUp(live: Live): void {
             fill.setAttribute(FILL, "");
             fill.setAttribute("aria-hidden", "true");
             fill.style.background = colour;
-            const top = kind.origin === "top";
-            live.parts = [fill, arch(top ? "M0 0 Q50 200 100 0 Z" : "M0 100 Q50 -100 100 100 Z")];
+            live.parts = [fill, arch(anchorOf(live) === "top" ? ARCH_UNDER : ARCH_OVER)];
             el.style.background = "transparent";
         }
         el.prepend(...live.parts);
@@ -280,10 +319,11 @@ function draw(live: Live): void {
                 ? `M0,0 Q${w / 2},${-out} ${w},0 L${w},${h} L0,${h} Z`
                 : `M0,0 L${w},0 L${w},${h} Q${w / 2},${h + out} 0,${h} Z`;
     } else {
-        // The edge at v of the height, bent by half the height × min(v, 1 − v).
+        // The edge at v of the height, bent by half the height × min(v, 1 − v),
+        // swelling away from the panel.
         const p = Math.min(1, Math.max(0, v));
         const k = 0.5 * h * Math.min(p, 1 - p);
-        if (kind.origin === "top") {
+        if (anchorOf(live) === "top") {
             const y = h * p;
             d = `M0,0 L${w},0 L${w},${y} Q${w / 2},${y + k} 0,${y} Z`;
         } else {
@@ -328,6 +368,10 @@ function liveOf(el: HTMLElement, kind: Kind, start: number): Live {
                 if (lives.get(el) === live) draw(live);
             },
         },
+        leaving: false,
+        moving: null,
+        movingTo: 0,
+        waiting: null,
         width: 0,
         height: 0,
         depth: 0,
@@ -374,14 +418,49 @@ export function bendEdge<T>(element: HTMLElement, options: BendEdgeOptions<T>): 
 export function revealEdge<T>(element: HTMLElement, options: RevealEdgeOptions<T>): T {
     const { gsap, to, origin = "top", ...vars } = options;
     const live = liveOf(element, { type: "reveal", origin }, 0);
-    // From wherever it is now; a tween already on it gives way.
-    return tween(gsap, live, to, {
+    const { onComplete } = vars;
+    // Asked again for where it is already going: the move on its way.
+    if (live.moving?.isActive() && live.movingTo === to) {
+        live.waiting?.move.kill();
+        live.waiting = null;
+        return live.moving as unknown as T;
+    }
+    // Made paused: played now — or, a move on its way, when that one ends.
+    const made = gsap.to(live.target, {
         duration: 1,
         ease: "power3.inOut",
-        overwrite: true,
         ...vars,
         ...(reduced() ? { duration: 0 } : {}),
+        value: to,
+        paused: true,
+        overwrite: false,
+        onComplete(this: unknown, ...args: unknown[]) {
+            if (live.moving === move) live.moving = null;
+            if (typeof onComplete === "function") onComplete.apply(this, args);
+            const next = live.waiting;
+            live.waiting = null;
+            if (next && lives.get(element) === live) next.begin();
+        },
     });
+    const move = made as unknown as Playable;
+    // Fully open and closing: it goes on, and leaves at the far side.
+    // Fully closed and opening: it comes in from its own side. Each move
+    // starts from one of the two, so the shape never jumps.
+    const begin = () => {
+        const now = live.target.value;
+        if (now >= 1 && to < 1) setLeaving(live, true);
+        else if (now <= 0 && to > 0) setLeaving(live, false);
+        live.moving = move;
+        live.movingTo = to;
+        move.play();
+    };
+    live.waiting?.move.kill();
+    live.waiting = null;
+    // A move on its way: this one waits for it to end, as poppr.be's menu
+    // does — and of those asked meanwhile, the last.
+    if (live.moving?.isActive()) live.waiting = { move, begin };
+    else begin();
+    return made;
 }
 
 /* --- Morphs: a path turning into another --- */

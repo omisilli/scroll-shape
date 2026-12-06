@@ -8,7 +8,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>scroll-shape — example</title>
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.0/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.1/index.css" />
         <!-- Only takes effect with ?lenis: it styles html.lenis. -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
         <style>
@@ -841,7 +841,7 @@
                 morphClip,
                 morphBand,
                 shapes,
-            } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.0/dist/index.js";
+            } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.1/dist/index.js";
             import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
             const { gsap, ScrollTrigger, CustomEase } = window;
             gsap.registerPlugin(ScrollTrigger, CustomEase);
@@ -942,12 +942,19 @@
             // poppr.be's timing: 1 s in, 0.5 s out, cubic-bezier(0.4, 0, 0, 1).
             CustomEase.create("poppr", "M0,0 C0.4,0 0,1 1,1");
             const menu = document.getElementById("menu");
+            const menuInner = menu.querySelector(".menu-inner");
             const notes = {
                 a: "A — clip: an SVG clipPath, its path written each frame.",
                 b: "B — shape: CSS shape(); the script writes only the progress.",
                 c: "C — cap: a fill grown by scaleY, an arch riding its edge; the words fade in, nothing clips them.",
             };
+            // Open or not, as last asked. A move on its way, revealEdge
+            // waits for it to end (poppr.be's menu does): a close asked
+            // while it opens still leaves at the bottom.
+            let wanted = false;
             const openMenu = (way) => {
+                if (wanted) return;
+                wanted = true;
                 // Another way: the panel let go and taken up again, so the
                 // package reads the new --pg-scroll-shape-way.
                 if (menu.dataset.way !== way) {
@@ -959,17 +966,37 @@
                 menu.setAttribute("aria-hidden", "false");
                 document.documentElement.setAttribute("data-menu-open", "");
                 lenis?.stop();
-                bends.menu = revealEdge(menu, { gsap, to: 1, duration: 1, ease: "poppr" });
+                bends.menu = revealEdge(menu, {
+                    gsap,
+                    to: 1,
+                    duration: 1,
+                    ease: "poppr",
+                    // A close's fade, if one was on its way: the words back.
+                    onStart() {
+                        gsap.killTweensOf(menuInner);
+                        gsap.set(menuInner, { clearProps: "opacity" });
+                    },
+                });
                 document.getElementById("menu-close").focus({ preventScroll: true });
             };
+            // Closing, poppr.be's way: the panel goes on down and leaves at
+            // the bottom (revealEdge does that), the words fading out over
+            // 0.3 s as it starts.
             const closeMenu = () => {
-                if (!menu.hasAttribute("data-open")) return;
+                if (!wanted) return;
+                wanted = false;
                 bends.menu = revealEdge(menu, {
                     gsap,
                     to: 0,
                     duration: 0.5,
                     ease: "poppr",
+                    onStart() {
+                        gsap.to(menuInner, { opacity: 0, duration: 0.3, ease: "none" });
+                    },
                     onComplete() {
+                        gsap.set(menuInner, { clearProps: "opacity" });
+                        // Asked open again meanwhile: left open.
+                        if (wanted) return;
                         menu.removeAttribute("data-open");
                         menu.setAttribute("aria-hidden", "true");
                         document.documentElement.removeAttribute("data-menu-open");

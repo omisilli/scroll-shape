@@ -1,6 +1,6 @@
 {
     "name": "@plusguard/scroll-shape",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "description": "Shapes that move with the scroll: edges that bend (a section whose top comes in curved and flattens, a footer that bends as the page ends, a menu whose edge sweeps down as it opens) and shapes that turn into others (pictures whose sides wave, bands that make a picture seem to bend). On your own GSAP ScrollTrigger, with or without Lenis. Takes your GSAP, no second copy.",
     "type": "module",
     "main": "./dist/index.js",

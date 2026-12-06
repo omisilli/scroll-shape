@@ -30,11 +30,11 @@ so the page has one copy. On a page with Lenis, connect the two with
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.1/index.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
-    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.0/dist/index.js";
+    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.1/dist/index.js";
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
     // …
@@ -103,24 +103,32 @@ const close = () => revealEdge(menu, { gsap, to: 0, duration: 0.5 });
 ```
 
 The panel's edge comes down across it: flat as it starts, most bent
-halfway, flat as it lands; closing, it goes back up. Each call goes from
-wherever the panel is now — a close in the middle of an opening turns it
-round. The bend's height is an eighth of the panel's.
+halfway, flat as it lands, swelling away from the panel. Closing, it goes
+**on** the way it came, as poppr.be's menu does: its top edge follows
+down and it leaves at the bottom. A call while it moves waits for the
+move to end, as poppr.be's menu does: a close asked while it opens lets
+it open fully, then sends it on its way — and of the calls made
+meanwhile, the last one counts; asked for where it is already going, it
+returns the move on its way. So the shape never jumps. The bend's height
+is an eighth of the panel's.
 
 | Option | |
 | ------ | --- |
 | `gsap` | Your GSAP. Required. |
 | `to` | `1` open, `0` closed. Required. |
 | `origin` | `"top"` (default): the edge comes down from the top. `"bottom"`: up from the bottom. |
-| anything else | GSAP's own. Defaults: `duration: 1`, `ease: "power3.inOut"`, `overwrite: true`. |
+| anything else | GSAP's own. Defaults: `duration: 1`, `ease: "power3.inOut"`. `onStart` runs when the move really starts — after the one before it, if it waited. |
 
 Showing the panel, locking the page's scroll, moving the focus: yours. A
 closed panel is fully clipped, but it still sits on the page — hide it
-(`visibility: hidden`) in `onComplete` of the close.
+(`visibility: hidden`) in `onComplete` of the close, unless it was asked
+open again meanwhile (the example keeps that in one `wanted` flag).
 
 poppr.be's timing: `duration: 1` in, `0.5` out, its ease
 `cubic-bezier(0.4, 0, 0, 1)` — with GSAP's CustomEase,
 `CustomEase.create("poppr", "M0,0 C0.4,0 0,1 1,1")` and `ease: "poppr"`.
+Closing, its words fade out over 0.3 s, `ease: "none"` — a tween of your
+own beside the close.
 
 ## A shape that turns into another — `morphClip`, `morphBand`
 
@@ -245,7 +253,8 @@ early:
 | `--pg-scroll-shape-progress` | `revealEdge`: how far open, 0–1. Usable for your own fades. |
 | `data-pg-scroll-shape` | The way drawing it: `shape`, `clip`, `cap`. |
 | `data-pg-scroll-shape-side` | `bendEdge`: `top` or `bottom`. |
-| `data-pg-scroll-shape-reveal` | `revealEdge`: `top` or `bottom`. |
+| `data-pg-scroll-shape-reveal` | `revealEdge`: `top` or `bottom` — where it opens from. |
+| `data-pg-scroll-shape-leaving` | `revealEdge`: on while a panel closes by going on — held at the far side. |
 | `data-pg-scroll-shape-morph` | `morphClip` or `morphBand` is on it. |
 | `data-pg-scroll-shape-band` | On a band's `<svg>`: `top` or `bottom`. |
 

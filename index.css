@@ -73,8 +73,11 @@
 
 /* --- revealEdge: shape ---
    The edge at the progress of the height, bent by half the height ×
-   min(progress, 1 − progress): flat at both ends, most bent halfway. */
-[data-pg-scroll-shape="shape"][data-pg-scroll-shape-reveal="top"] {
+   min(progress, 1 − progress): flat at both ends, most bent halfway,
+   swelling away from the panel. The panel is held at the side it opens
+   from — and, leaving (data-pg-scroll-shape-leaving), at the far one: it
+   goes on, its other edge moving. */
+[data-pg-scroll-shape="shape"]:is([data-pg-scroll-shape-reveal="top"]:not([data-pg-scroll-shape-leaving]), [data-pg-scroll-shape-reveal="bottom"][data-pg-scroll-shape-leaving]) {
     clip-path: shape(
         from 0 0,
         line to 100% 0,
@@ -87,7 +90,7 @@
         close
     );
 }
-[data-pg-scroll-shape="shape"][data-pg-scroll-shape-reveal="bottom"] {
+[data-pg-scroll-shape="shape"]:is([data-pg-scroll-shape-reveal="bottom"]:not([data-pg-scroll-shape-leaving]), [data-pg-scroll-shape-reveal="top"][data-pg-scroll-shape-leaving]) {
     clip-path: shape(
         from 0 100%,
         line to 100% 100%,
@@ -145,22 +148,22 @@
     height: 100%;
     transform: scaleY(var(--pg-scroll-shape-progress, 0));
 }
-[data-pg-scroll-shape-reveal="top"] > [data-pg-scroll-shape-fill] {
+:is([data-pg-scroll-shape-reveal="top"]:not([data-pg-scroll-shape-leaving]), [data-pg-scroll-shape-reveal="bottom"][data-pg-scroll-shape-leaving]) > [data-pg-scroll-shape-fill] {
     transform-origin: 50% 0;
 }
-[data-pg-scroll-shape-reveal="bottom"] > [data-pg-scroll-shape-fill] {
+:is([data-pg-scroll-shape-reveal="bottom"]:not([data-pg-scroll-shape-leaving]), [data-pg-scroll-shape-reveal="top"][data-pg-scroll-shape-leaving]) > [data-pg-scroll-shape-fill] {
     transform-origin: 50% 100%;
 }
 [data-pg-scroll-shape-reveal] > [data-pg-scroll-shape-cap] {
     height: 12.5%;
 }
-[data-pg-scroll-shape-reveal="top"] > [data-pg-scroll-shape-cap] {
+:is([data-pg-scroll-shape-reveal="top"]:not([data-pg-scroll-shape-leaving]), [data-pg-scroll-shape-reveal="bottom"][data-pg-scroll-shape-leaving]) > [data-pg-scroll-shape-cap] {
     top: 0;
     transform-origin: 50% 0;
     transform: translateY(calc(var(--pg-scroll-shape-progress, 0) * var(--pg-scroll-shape-height, 100vh) - 1px))
         scaleY(calc(2 * min(var(--pg-scroll-shape-progress, 0), 1 - var(--pg-scroll-shape-progress, 0))));
 }
-[data-pg-scroll-shape-reveal="bottom"] > [data-pg-scroll-shape-cap] {
+:is([data-pg-scroll-shape-reveal="bottom"]:not([data-pg-scroll-shape-leaving]), [data-pg-scroll-shape-reveal="top"][data-pg-scroll-shape-leaving]) > [data-pg-scroll-shape-cap] {
     bottom: 0;
     transform-origin: 50% 100%;
     transform: translateY(calc(var(--pg-scroll-shape-progress, 0) * var(--pg-scroll-shape-height, 100vh) * -1 + 1px))
