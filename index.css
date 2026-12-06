@@ -16,7 +16,8 @@
  * -bottom on a data-pg-scroll-shape-early element — the bend it was left
  * at — and data-pg-scroll-shape-early on <html>.
  *
- * What the script writes: --pg-scroll-shape-bend (bendEdge, bendWithSpeed:
+ * What the script writes (in every way, clip too — for your own moves):
+ * --pg-scroll-shape-bend (bendEdge, bendWithSpeed:
  * 0 flat, 1 the full arch), --pg-scroll-shape-lean (leanWithSpeed: -1
  * going up fast to 1 going down fast), --pg-scroll-shape-progress (revealEdge, 0 closed, 1 open),
  * --pg-scroll-shape-height (revealEdge with cap: the panel's height).
@@ -100,6 +101,8 @@ html[data-pg-scroll-shape-early] [data-pg-scroll-shape-early]:not([data-pg-scrol
     top: 100%;
 }
 html[data-pg-scroll-shape-early] [data-pg-scroll-shape-early]:not([data-pg-scroll-shape]) {
+    /* The bend, as the script will write it: for what you move by it. */
+    --pg-scroll-shape-bend: var(--pg-scroll-shape-early-top, var(--pg-scroll-shape-early-bottom, 0));
     clip-path: shape(
         from 0 0,
         curve to 100% 0 with 50%

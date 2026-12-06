@@ -10,7 +10,7 @@ speed: cards that lean as the page goes by fast, an edge that lags
 behind. Driven by your own GSAP — on your own ScrollTrigger, with or
 without Lenis.
 
-> **In development.** 0.5.0 has the edges, the morphs, the speed and
+> **In development.** 0.5.1 has the edges, the morphs, the speed and
 > `early.js` (an edge as it was left, on a reload). The
 > first stable release will be 1.0.0.
 
@@ -41,11 +41,11 @@ so the page has one copy. On a page with Lenis, connect the two with
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/index.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
-    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/dist/index.js";
+    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/dist/index.js";
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
     // …
@@ -105,6 +105,17 @@ footer {
 }
 ```
 
+Its words can follow the bend in CSS — a little higher while it is flat,
+in place at the end. By the variable, not a tween of their own, they stay
+with the edge on a reload too (`early.js`, below):
+
+```css
+footer .inner {
+    /* At most 0.6 of the room above them: nothing is cut off. */
+    translate: 0 calc(-0.6 * 6rem * (1 - var(--pg-scroll-shape-bend, 0)));
+}
+```
+
 ### On a reload — `early.js`
 
 The browser puts a reloaded page back where it was at once, but the edge
@@ -118,8 +129,8 @@ digits, `-` and `_`; each name once on a page) and put `early.js` in
 
 ```html
 <head>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/index.css" />
-    <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/early.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/index.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/early.js"></script>
 </head>
 …
 <footer data-pg-scroll-shape-early="footer">…</footer>
@@ -362,7 +373,7 @@ early:
 
 | The script writes, on the element | |
 | --------------------------------- | --- |
-| `--pg-scroll-shape-bend` | `bendEdge`, `bendWithSpeed`: the bend now (0 flat, 1 the full arch, below 0 sagging in). |
+| `--pg-scroll-shape-bend` | `bendEdge`, `bendWithSpeed`: the bend now (0 flat, 1 the full arch, below 0 sagging in) — in every way, `clip` too. Move your own things by it in CSS, and on a reload `early.js` sets it from the first frame as well. |
 | `--pg-scroll-shape-lean` | `leanWithSpeed`: -1 to 1, going up fast to going down fast. |
 | `data-pg-scroll-shape-lean` | `leanWithSpeed` is on it. |
 | `--pg-scroll-shape-progress` | `revealEdge`: how far open, 0–1. Usable for your own fades. |

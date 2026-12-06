@@ -351,10 +351,9 @@ function measure(live: Live): void {
 function draw(live: Live): void {
     const { el, kind, way } = live;
     const v = live.early ?? live.target.value;
-    if (way !== "clip") {
-        el.style.setProperty(kind.type === "bend" ? BEND : PROGRESS, String(v));
-        return;
-    }
+    // Written in every way — clip too: yours to move other things by.
+    el.style.setProperty(kind.type === "bend" ? BEND : PROGRESS, String(v));
+    if (way !== "clip") return;
     const w = live.width;
     const h = live.height;
     let d: string;

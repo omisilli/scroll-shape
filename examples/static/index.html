@@ -8,10 +8,10 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>scroll-shape — example</title>
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/index.css" />
         <!-- early.js: on a reload low down, the marked edges (data-pg-scroll-shape-early)
              drawn from the first frame as they were left — not flat until the script runs. -->
-        <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/early.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/early.js"></script>
         <!-- Only takes effect with ?lenis: it styles html.lenis. -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
         <style>
@@ -445,7 +445,9 @@
                the page before it — never into the footer, so nothing in it
                is ever cut off. Its words rise a little slower than the
                page: they start a little higher, within the room above
-               them, and come to rest at the end. */
+               them, and come to rest at the end — moved by the bend itself
+               (--pg-scroll-shape-bend), so on a reload early.js puts them
+               where they were from the first frame too. */
             .edge.footer {
                 --pg-scroll-shape-depth: clamp(1rem, 3vw, 3rem);
                 /* The arch above it and the footer fill the screen together
@@ -461,11 +463,15 @@
                 display: grid;
             }
             .footer-inner {
+                --room: 6rem;
                 width: 100%;
                 max-width: 72rem;
                 margin: 0 auto;
                 /* Room at the bottom for the menu buttons. */
-                padding: 6rem 1.25rem 4.5rem;
+                padding: var(--room) 1.25rem 4.5rem;
+                /* At most 0.6 of the room above them, so nothing is ever
+                   cut off: the arch rises above the footer, never into it. */
+                translate: 0 calc(-0.6 * var(--room) * (1 - var(--pg-scroll-shape-bend, 0)));
                 display: grid;
                 grid-template-rows: auto 1fr auto;
                 gap: 3rem;
@@ -949,7 +955,7 @@
                 shapes,
                 leanWithSpeed,
                 bendWithSpeed,
-            } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/dist/index.js";
+            } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/dist/index.js";
             import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
             const { gsap, ScrollTrigger, CustomEase } = window;
             gsap.registerPlugin(ScrollTrigger, CustomEase);
@@ -994,21 +1000,11 @@
                         start: footer ? "top+=20 bottom" : "top bottom",
                         end: footer ? "bottom bottom" : "top 20%",
                         scrub,
-                        // The footer's lift is measured: again on a resize.
-                        invalidateOnRefresh: true,
                     },
                 });
                 bends[name] = bendEdge(el, { gsap, from: footer ? 0 : 1, to: footer ? 1 : 0 });
                 tl.add(bends[name], 0);
-                // The footer's words: a little higher at first, in place at
-                // the end — slower than the page. Never more than most of
-                // the room above them, so nothing is ever cut off: the arch
-                // rises above the footer, never into it.
-                if (footer) {
-                    const inner = el.querySelector(".footer-inner");
-                    const lift = () => -0.6 * parseFloat(getComputedStyle(inner).paddingTop);
-                    tl.fromTo(inner, { y: lift }, { y: 0, ease: "none" }, 0);
-                }
+                // The footer's words follow the bend in CSS (.footer-inner).
             });
 
             // --- Pictures: a shape turning into another while the picture
