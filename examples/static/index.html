@@ -8,7 +8,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>scroll-shape — example</title>
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.1/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.4.0/index.css" />
         <!-- Only takes effect with ?lenis: it styles html.lenis. -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
         <style>
@@ -148,7 +148,8 @@
             .edge p {
                 color: rgb(255 255 255 / 0.82);
             }
-            .edge .badge {
+            .edge .badge,
+            .edge-speed .badge {
                 width: fit-content;
                 font: 0.75rem/1.4 ui-monospace, monospace;
                 padding: 0.25rem 0.5rem;
@@ -180,6 +181,66 @@
                 --pg-scroll-shape-way: cap;
                 background: var(--way-c);
             }
+            /* --- Speed: leanWithSpeed, bendWithSpeed --- */
+            .speed {
+                max-width: 72rem;
+                margin: 0 auto;
+                padding: 10rem 1.25rem 14rem;
+                display: grid;
+                gap: 3rem;
+            }
+            .speed-intro {
+                max-width: 46rem;
+                display: grid;
+                gap: 1rem;
+            }
+            .speed-intro p {
+                color: var(--muted);
+            }
+            .lean-row {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1.25rem;
+            }
+            /* The card leans: the package takes its transform. */
+            .lean {
+                display: grid;
+                gap: 0.75rem;
+            }
+            .lean .pg-imageGroup {
+                aspect-ratio: 3 / 4;
+                border-radius: 1rem;
+            }
+            .lean p {
+                font-size: 0.9rem;
+                color: var(--muted);
+            }
+            .edge-speed {
+                --pg-scroll-shape-depth: clamp(3rem, 8vw, 7rem);
+                min-height: 90svh;
+                padding: 6rem 1.25rem 10rem;
+                color: #fff;
+                background: var(--menu);
+            }
+            .edge-speed .inner {
+                max-width: 46rem;
+                margin: 0 auto;
+                display: grid;
+                gap: 1rem;
+            }
+            .edge-speed h2 {
+                font-size: clamp(1.4rem, 4vw, 2.2rem);
+                line-height: 1.2;
+            }
+            .edge-speed p {
+                color: rgb(255 255 255 / 0.8);
+            }
+            @media (width >= 53em) {
+                .lean-row {
+                    grid-template-columns: repeat(4, 1fr);
+                }
+            }
+
             .after {
                 max-width: 46rem;
                 margin: 0 auto;
@@ -763,6 +824,48 @@
             </section>
         </div>
 
+        <!-- Speed: leanWithSpeed and bendWithSpeed. -->
+        <section class="speed" id="speed">
+            <div class="speed-intro">
+                <h2>Leaning with the speed</h2>
+                <p>
+                    <code>leanWithSpeed</code>: the cards lean as the page goes by fast — one way going down, the
+                    other coming back — and straighten as it slows. Scroll hard, then stop. The script writes one
+                    number, <code>--pg-scroll-shape-lean</code>; CSS leans them, up to
+                    <code>--pg-scroll-shape-lean-max</code>.
+                </p>
+            </div>
+            <div class="lean-row">
+                <div class="lean">
+                    <div class="pg-imageGroup"><img src="./images/tea-04.jpg" alt="" loading="lazy" /></div>
+                    <p>Steep</p>
+                </div>
+                <div class="lean">
+                    <div class="pg-imageGroup"><img src="./images/tea-06.jpg" alt="" loading="lazy" /></div>
+                    <p>Pour</p>
+                </div>
+                <div class="lean">
+                    <div class="pg-imageGroup"><img src="./images/tea-09.jpg" alt="" loading="lazy" /></div>
+                    <p>Wait</p>
+                </div>
+                <div class="lean">
+                    <div class="pg-imageGroup"><img src="./images/tea-05.jpg" alt="" loading="lazy" /></div>
+                    <p>Sip</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="edge-speed" id="speed-edge">
+            <div class="inner">
+                <span class="badge">bendWithSpeed</span>
+                <h2>An edge that lags behind</h2>
+                <p>
+                    Flat at rest. Going down fast, its middle stays back and sags in; coming back up, it arches out
+                    — then settles. The same edge as above, drawn the same three ways; only the speed moves it.
+                </p>
+            </div>
+        </section>
+
         <div class="after">
             <h2>After the sections</h2>
             <p>
@@ -841,7 +944,9 @@
                 morphClip,
                 morphBand,
                 shapes,
-            } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.1/dist/index.js";
+                leanWithSpeed,
+                bendWithSpeed,
+            } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.4.0/dist/index.js";
             import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
             const { gsap, ScrollTrigger, CustomEase } = window;
             gsap.registerPlugin(ScrollTrigger, CustomEase);
@@ -931,6 +1036,11 @@
                     .add(morphBand(el, { gsap, side: "top", ...(top === "own" ? own.top : shapes[top]) }), 0)
                     .add(morphBand(el, { gsap, side: "bottom", ...(bottom === "own" ? own.bottom : shapes[bottom]) }), 0);
             });
+
+            // --- Speed: the cards lean, the edge lags behind. ---
+            leanWithSpeed(".lean", { gsap, ScrollTrigger });
+            const speedEdge = document.getElementById("speed-edge");
+            bendWithSpeed(speedEdge, { gsap, ScrollTrigger });
 
             document.getElementById("to-top").addEventListener("click", (e) => {
                 e.preventDefault();
@@ -1063,6 +1173,8 @@
                     `edge B  : ${fmt(bends.b)}\n` +
                     `edge C  : ${fmt(bends.c)}\n` +
                     `footer  : ${fmt(bends.footer)} (${footerWay.toUpperCase()})\n` +
+                    `lean    : ${(+document.querySelector(".lean").style.getPropertyValue("--pg-scroll-shape-lean") || 0).toFixed(3)}\n` +
+                    `speed   : ${(+speedEdge.style.getPropertyValue("--pg-scroll-shape-bend") || 0).toFixed(3)}\n` +
                     `menu    : ${fmt(bends.menu)}${menu.dataset.way ? ` (${menu.dataset.way.toUpperCase()})` : ""}\n` +
                     `fps     : ${fps} · longest ${worstShown.toFixed(1)} ms`;
                 requestAnimationFrame(show);

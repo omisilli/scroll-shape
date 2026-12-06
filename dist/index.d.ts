@@ -27,6 +27,18 @@ export type MorphBandOptions<T> = Vars & Shape & {
     gsap: GsapLike<T>;
     side?: "top" | "bottom";
 };
+export type ScrollTriggerLike<S> = {
+    create(vars: Vars): S;
+};
+export type SpeedOptions<T, S> = {
+    gsap: GsapLike<T>;
+    ScrollTrigger: ScrollTriggerLike<S>;
+    speed?: number;
+    settle?: number;
+};
+export type BendWithSpeedOptions<T, S> = SpeedOptions<T, S> & {
+    side?: "top" | "bottom";
+};
 export declare function releaseScrollShape(element: HTMLElement): void;
 export declare function bendEdge<T>(element: HTMLElement, options: BendEdgeOptions<T>): T;
 export declare function revealEdge<T>(element: HTMLElement, options: RevealEdgeOptions<T>): T;
@@ -41,4 +53,6 @@ export declare const shapes: {
     dip: Shape;
     ripple: Shape;
 };
+export declare function leanWithSpeed<T, S>(targets: string | Element | ArrayLike<Element>, options: SpeedOptions<T, S>): S;
+export declare function bendWithSpeed<T, S>(element: HTMLElement, options: BendWithSpeedOptions<T, S>): S;
 export {};

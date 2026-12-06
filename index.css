@@ -6,12 +6,15 @@
  *   --pg-scroll-shape-depth  how far a bending edge goes out at most
  *                            (bendEdge); a band's height (morphBand).
  *                            Default clamp(1rem, 4vw, 4rem).
+ *   --pg-scroll-shape-lean-max  how far leanWithSpeed leans at most.
+ *                            Default 8deg.
  *   --pg-scroll-shape-color  cap's colour — default the element's
  *                            background colour; a band's — default the
  *                            colour behind the element.
  *
- * What the script writes: --pg-scroll-shape-bend (bendEdge, 0 flat, 1 the
- * full arch), --pg-scroll-shape-progress (revealEdge, 0 closed, 1 open),
+ * What the script writes: --pg-scroll-shape-bend (bendEdge, bendWithSpeed:
+ * 0 flat, 1 the full arch), --pg-scroll-shape-lean (leanWithSpeed: -1
+ * going up fast to 1 going down fast), --pg-scroll-shape-progress (revealEdge, 0 closed, 1 open),
  * --pg-scroll-shape-height (revealEdge with cap: the panel's height).
  *
  * A bending edge goes out of its element: the band it bends into is drawn
@@ -189,4 +192,11 @@
 }
 [data-pg-scroll-shape-band="bottom"] {
     bottom: -1px;
+}
+
+/* --- leanWithSpeed ---
+   Leaning with the speed: going down, its right side rises. The
+   element's transform is taken — lean a wrapper of its own. */
+[data-pg-scroll-shape-lean] {
+    transform: skewY(calc(var(--pg-scroll-shape-lean, 0) * var(--pg-scroll-shape-lean-max, 8deg) * -1));
 }

@@ -22,6 +22,12 @@
  *     one shape into another — the picture under it seems to bend.
  *   Ready shapes for both, after Codrops' On-Scroll Path Animations (MIT):
  *   shapes.side, .wave, .band, .blob (pictures); .arch, .dip, .ripple (bands).
+ *   - leanWithSpeed(targets, { gsap, ScrollTrigger }): elements that lean
+ *     with the scroll's speed — one way going down, the other coming back
+ *     — and straighten as it slows.
+ *   - bendWithSpeed(section, { gsap, ScrollTrigger, side }): an edge that
+ *     bends with the speed, as if it lagged behind — flat at rest.
+ *   Both: one ScrollTrigger, returned; kill() stops it.
  *
  * All return a GSAP tween: put it on your own timeline, with your own
  * ScrollTrigger — or play it as it is. GSAP is yours: pass it in, no second
@@ -66,6 +72,8 @@ const HEIGHT = "--pg-scroll-shape-height";
 const MORPH = "data-pg-scroll-shape-morph";
 const BAND = "data-pg-scroll-shape-band";
 const GROUND = "--pg-scroll-shape-ground";
+const LEAN = "--pg-scroll-shape-lean";
+const LEANS = "data-pg-scroll-shape-lean";
 const SVG = "http://www.w3.org/2000/svg";
 const lives = new WeakMap();
 let defs = null;
@@ -92,6 +100,9 @@ function colourOf(el) {
 }
 /* Let go of an element: what was added taken away, the element as it was. */
 export function releaseScrollShape(element) {
+    stopLean(element);
+    bendSpeeds.get(element)?.kill();
+    bendSpeeds.delete(element);
     morphs.get(element)?.forEach((morph) => dropMorph(morph));
     releaseEdge(element);
 }
@@ -555,3 +566,82 @@ export const shapes = {
         to: "M 0 0 C 17 21.6 35.2 1.2 50 1.4 C 65.2 1.5 83 21.6 100 0 L 0 0 Z",
     },
 };
+/* One ScrollTrigger over the whole page. Its speed, made -1 to 1 (going up
+   to going down, at `speed` and over): faster than now, taken at once;
+   then settling back to 0 — so it never trembles. */
+function watchSpeed(gsap, ScrollTrigger, speed, settle, draw) {
+    const still = reduced();
+    let value = 0;
+    const state = {
+        get value() {
+            return value;
+        },
+        set value(next) {
+            value = next;
+            draw(next);
+        },
+    };
+    return ScrollTrigger.create({
+        onUpdate(self) {
+            if (still)
+                return;
+            const v = Math.max(-1, Math.min(1, self.getVelocity() / speed));
+            if (Math.abs(v) <= Math.abs(value))
+                return;
+            state.value = v;
+            gsap.to(state, { value: 0, duration: settle, ease: "power3", overwrite: true });
+        },
+    });
+}
+const leans = new WeakMap();
+const bendSpeeds = new WeakMap();
+function stopLean(el) {
+    const lean = leans.get(el);
+    if (!lean)
+        return;
+    lean.els.delete(el);
+    leans.delete(el);
+    el.removeAttribute(LEANS);
+    el.style.removeProperty(LEAN);
+    if (!lean.els.size)
+        lean.trigger.kill();
+}
+function elementsOf(targets) {
+    if (typeof targets === "string")
+        return Array.from(document.querySelectorAll(targets));
+    if (targets instanceof Element)
+        return [targets];
+    return Array.from(targets);
+}
+export function leanWithSpeed(targets, options) {
+    const { gsap, ScrollTrigger, speed = 3000, settle = 0.8 } = options;
+    const els = elementsOf(targets);
+    // Leaning already: this call's lean, not the one before.
+    els.forEach(stopLean);
+    const lean = { els: new Set(els) };
+    els.forEach((el) => {
+        el.setAttribute(LEANS, "");
+        leans.set(el, lean);
+    });
+    const trigger = watchSpeed(gsap, ScrollTrigger, speed, settle, (v) => {
+        const at = String(Math.round(v * 1000) / 1000);
+        lean.els.forEach((el) => el.style.setProperty(LEAN, at));
+    });
+    lean.trigger = trigger;
+    return trigger;
+}
+export function bendWithSpeed(element, options) {
+    const { gsap, ScrollTrigger, speed = 3000, settle = 0.8, side = "top" } = options;
+    bendSpeeds.get(element)?.kill();
+    const live = liveOf(element, { type: "bend", side }, 0);
+    live.target.value = 0;
+    // As if it lagged behind: going down, a top edge's middle stays back —
+    // it sags in; a bottom edge's swells out. Coming back, the other way.
+    const sign = side === "top" ? -1 : 1;
+    const trigger = watchSpeed(gsap, ScrollTrigger, speed, settle, (v) => {
+        if (lives.get(element) === live)
+            live.target.value = sign * v;
+    });
+    bendSpeeds.set(element, trigger);
+    return trigger;
+}

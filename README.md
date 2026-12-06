@@ -5,12 +5,13 @@ comes into view curved like an arch and flattens as you scroll on, a
 footer whose top comes in flat and bends as the page ends, a full-screen
 menu whose edge sweeps down curved and lands straight. Shapes that turn
 into others: a picture whose sides curve and wave, a band at a picture's
-edge that makes it seem to bend. Driven by your own GSAP — on your own
-ScrollTrigger, with or without Lenis.
+edge that makes it seem to bend. Things that move with the scroll's
+speed: cards that lean as the page goes by fast, an edge that lags
+behind. Driven by your own GSAP — on your own ScrollTrigger, with or
+without Lenis.
 
-> **In development.** 0.3.0 has the edges and the morphs. Next: edges
-> that lean with the scroll's speed (0.4.0). The first stable release
-> will be 1.0.0.
+> **In development.** 0.4.0 has the edges, the morphs and the speed. The
+> first stable release will be 1.0.0.
 
 ```sh
 npm install gsap
@@ -19,7 +20,16 @@ npm install @plusguard/gsap-connector   # with Lenis
 ```
 
 ```ts
-import { bendEdge, revealEdge, morphClip, morphBand, shapes, releaseScrollShape } from "@plusguard/scroll-shape";
+import {
+    bendEdge,
+    revealEdge,
+    morphClip,
+    morphBand,
+    shapes,
+    leanWithSpeed,
+    bendWithSpeed,
+    releaseScrollShape,
+} from "@plusguard/scroll-shape";
 import "@plusguard/scroll-shape/index.css";
 ```
 
@@ -30,11 +40,11 @@ so the page has one copy. On a page with Lenis, connect the two with
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.1/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.4.0/index.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
-    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.3.1/dist/index.js";
+    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.4.0/dist/index.js";
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
     // …
@@ -216,6 +226,47 @@ Animations](https://github.com/codrops/OnScrollPathAnimations) (MIT).
 A clip shape fits best on an element of its box's proportions
 (`aspect-ratio`); on another, it stretches.
 
+## Moving with the scroll's speed — `leanWithSpeed`, `bendWithSpeed`
+
+Not where the page is, but how fast it goes: the way GSAP's "skew on
+scroll" does it. ScrollTrigger measures the speed; faster than now, it
+is taken at once, then it settles back to nothing — so it never
+trembles. With Lenis (through gsap-connector), the speed is Lenis's,
+already smooth.
+
+```ts
+// Cards that lean as the page goes by fast, and straighten as it slows.
+leanWithSpeed(".card", { gsap, ScrollTrigger });
+
+// An edge that lags behind: flat at rest.
+bendWithSpeed(section, { gsap, ScrollTrigger, side: "top" });
+```
+
+**`leanWithSpeed`** leans the elements — going down, their right side
+rises; coming back, the other way. The script writes one number,
+`--pg-scroll-shape-lean` (-1 going up fast, 1 going down fast); CSS
+leans them with `skewY`, up to `--pg-scroll-shape-lean-max` (default
+`8deg` — a media query can make it less on a phone). The element's
+`transform` is taken: lean a wrapper of its own. Its
+`transform-origin` is yours.
+
+**`bendWithSpeed`** bends an edge as if it lagged behind: going down
+fast, a top edge's middle stays back and sags in (a bottom edge's swells
+out); coming back up, the other way round. The same edge as `bendEdge`
+— the same three ways, `--pg-scroll-shape-depth` and all; with `cap` it
+only arches out. Not with `bendEdge` on the same edge.
+
+| Option | |
+| ------ | --- |
+| `gsap` | Your GSAP. Required. |
+| `ScrollTrigger` | Your ScrollTrigger: it measures the speed. Required. |
+| `speed` | The speed, in pixels a second, at which it leans (bends) the most. Default `3000`. |
+| `settle` | Seconds to straighten as the scroll slows. Default `0.8`. |
+| `side` | `bendWithSpeed`: `"top"` (default) or `"bottom"`. |
+
+Both return the ScrollTrigger they made: `.kill()` stops it.
+`releaseScrollShape(element)` does too, for that element.
+
 ## Three ways to draw an edge
 
 `--pg-scroll-shape-way`, on the element or any ancestor, in your CSS — a
@@ -245,11 +296,14 @@ early:
 | ------- | --- |
 | `--pg-scroll-shape-way` | `shape` (default), `clip` or `cap`. |
 | `--pg-scroll-shape-depth` | How far a bending edge goes out at most; a band's height. Default `clamp(1rem, 4vw, 4rem)`. |
+| `--pg-scroll-shape-lean-max` | How far `leanWithSpeed` leans at most. Default `8deg`. |
 | `--pg-scroll-shape-color` | `cap`'s colour (default: the element's background colour); a band's (default: the colour behind the element). |
 
 | The script writes, on the element | |
 | --------------------------------- | --- |
-| `--pg-scroll-shape-bend` | `bendEdge`: the bend now, 0–1. |
+| `--pg-scroll-shape-bend` | `bendEdge`, `bendWithSpeed`: the bend now (0 flat, 1 the full arch, below 0 sagging in). |
+| `--pg-scroll-shape-lean` | `leanWithSpeed`: -1 to 1, going up fast to going down fast. |
+| `data-pg-scroll-shape-lean` | `leanWithSpeed` is on it. |
 | `--pg-scroll-shape-progress` | `revealEdge`: how far open, 0–1. Usable for your own fades. |
 | `data-pg-scroll-shape` | The way drawing it: `shape`, `clip`, `cap`. |
 | `data-pg-scroll-shape-side` | `bendEdge`: `top` or `bottom`. |
@@ -274,7 +328,8 @@ early:
   `revealEdge`) on the same element — the later one wins. A band and an
   edge can share one.
 - **Reduced motion:** a bending edge rests as it ends, a morph as its
-  second shape; a panel opens and closes at once.
+  second shape; a panel opens and closes at once; nothing leans or bends
+  with the speed.
 - **React:** call them inside `useGSAP`, and return
   `() => releaseScrollShape(element)` as the cleanup — what was added
   taken away, the element as it was. Call it too before changing the way
@@ -287,7 +342,8 @@ The three ways one under the other, a footer in poppr.be's manner, a menu
 for each way; with and without Lenis (`?lenis=1`), one way alone
 (`?way=a|b|c`), the footer's way (`?footer=a|b|c`). Below, pictures whose
 shapes change with the scroll: every ready shape, and bands of the
-page's own.
+page's own. Then cards that lean with the speed, and an edge that lags
+behind.
 
 The picture sections follow Codrops' [On-Scroll Path
 Animations](https://github.com/codrops/OnScrollPathAnimations) (MIT).

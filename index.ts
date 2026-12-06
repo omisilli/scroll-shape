@@ -22,6 +22,12 @@
  *     one shape into another — the picture under it seems to bend.
  *   Ready shapes for both, after Codrops' On-Scroll Path Animations (MIT):
  *   shapes.side, .wave, .band, .blob (pictures); .arch, .dip, .ripple (bands).
+ *   - leanWithSpeed(targets, { gsap, ScrollTrigger }): elements that lean
+ *     with the scroll's speed — one way going down, the other coming back
+ *     — and straighten as it slows.
+ *   - bendWithSpeed(section, { gsap, ScrollTrigger, side }): an edge that
+ *     bends with the speed, as if it lagged behind — flat at rest.
+ *   Both: one ScrollTrigger, returned; kill() stops it.
  *
  * All return a GSAP tween: put it on your own timeline, with your own
  * ScrollTrigger — or play it as it is. GSAP is yours: pass it in, no second
@@ -96,6 +102,26 @@ export type MorphBandOptions<T> = Vars &
         side?: "top" | "bottom";
     };
 
+/* --- Speed --- */
+
+export type ScrollTriggerLike<S> = { create(vars: Vars): S };
+
+export type SpeedOptions<T, S> = {
+    gsap: GsapLike<T>;
+    /* Your ScrollTrigger: it measures the speed. */
+    ScrollTrigger: ScrollTriggerLike<S>;
+    /* The speed, in pixels a second, at which it leans (or bends) the
+       most. Default 3000. */
+    speed?: number;
+    /* Seconds to straighten as the scroll slows. Default 0.8. */
+    settle?: number;
+};
+
+export type BendWithSpeedOptions<T, S> = SpeedOptions<T, S> & {
+    /* The edge that bends. Default "top". */
+    side?: "top" | "bottom";
+};
+
 type Way = "shape" | "clip" | "cap";
 
 /* What revealEdge needs of a GSAP tween. */
@@ -141,6 +167,8 @@ const HEIGHT = "--pg-scroll-shape-height";
 const MORPH = "data-pg-scroll-shape-morph";
 const BAND = "data-pg-scroll-shape-band";
 const GROUND = "--pg-scroll-shape-ground";
+const LEAN = "--pg-scroll-shape-lean";
+const LEANS = "data-pg-scroll-shape-lean";
 const SVG = "http://www.w3.org/2000/svg";
 
 const lives = new WeakMap<HTMLElement, Live>();
@@ -172,6 +200,9 @@ function colourOf(el: HTMLElement): string {
 
 /* Let go of an element: what was added taken away, the element as it was. */
 export function releaseScrollShape(element: HTMLElement): void {
+    stopLean(element);
+    bendSpeeds.get(element)?.kill();
+    bendSpeeds.delete(element);
     morphs.get(element)?.forEach((morph) => dropMorph(morph));
     releaseEdge(element);
 }
@@ -653,3 +684,92 @@ export const shapes: {
         to: "M 0 0 C 17 21.6 35.2 1.2 50 1.4 C 65.2 1.5 83 21.6 100 0 L 0 0 Z",
     },
 };
+
+/* --- Speed: the scroll's, measured by ScrollTrigger --- */
+
+type Killable = { kill(): unknown };
+
+/* One ScrollTrigger over the whole page. Its speed, made -1 to 1 (going up
+   to going down, at `speed` and over): faster than now, taken at once;
+   then settling back to 0 — so it never trembles. */
+function watchSpeed<T, S>(
+    gsap: GsapLike<T>,
+    ScrollTrigger: ScrollTriggerLike<S>,
+    speed: number,
+    settle: number,
+    draw: (v: number) => void,
+): S {
+    const still = reduced();
+    let value = 0;
+    const state = {
+        get value() {
+            return value;
+        },
+        set value(next: number) {
+            value = next;
+            draw(next);
+        },
+    };
+    return ScrollTrigger.create({
+        onUpdate(self: { getVelocity(): number }) {
+            if (still) return;
+            const v = Math.max(-1, Math.min(1, self.getVelocity() / speed));
+            if (Math.abs(v) <= Math.abs(value)) return;
+            state.value = v;
+            gsap.to(state, { value: 0, duration: settle, ease: "power3", overwrite: true });
+        },
+    });
+}
+
+type Lean = { els: Set<HTMLElement>; trigger: Killable };
+const leans = new WeakMap<HTMLElement, Lean>();
+const bendSpeeds = new WeakMap<HTMLElement, Killable>();
+
+function stopLean(el: HTMLElement): void {
+    const lean = leans.get(el);
+    if (!lean) return;
+    lean.els.delete(el);
+    leans.delete(el);
+    el.removeAttribute(LEANS);
+    el.style.removeProperty(LEAN);
+    if (!lean.els.size) lean.trigger.kill();
+}
+
+function elementsOf(targets: string | Element | ArrayLike<Element>): HTMLElement[] {
+    if (typeof targets === "string") return Array.from(document.querySelectorAll<HTMLElement>(targets));
+    if (targets instanceof Element) return [targets as HTMLElement];
+    return Array.from(targets) as HTMLElement[];
+}
+
+export function leanWithSpeed<T, S>(targets: string | Element | ArrayLike<Element>, options: SpeedOptions<T, S>): S {
+    const { gsap, ScrollTrigger, speed = 3000, settle = 0.8 } = options;
+    const els = elementsOf(targets);
+    // Leaning already: this call's lean, not the one before.
+    els.forEach(stopLean);
+    const lean = { els: new Set(els) } as Lean;
+    els.forEach((el) => {
+        el.setAttribute(LEANS, "");
+        leans.set(el, lean);
+    });
+    const trigger = watchSpeed(gsap, ScrollTrigger, speed, settle, (v) => {
+        const at = String(Math.round(v * 1000) / 1000);
+        lean.els.forEach((el) => el.style.setProperty(LEAN, at));
+    });
+    lean.trigger = trigger as unknown as Killable;
+    return trigger;
+}
+
+export function bendWithSpeed<T, S>(element: HTMLElement, options: BendWithSpeedOptions<T, S>): S {
+    const { gsap, ScrollTrigger, speed = 3000, settle = 0.8, side = "top" } = options;
+    bendSpeeds.get(element)?.kill();
+    const live = liveOf(element, { type: "bend", side }, 0);
+    live.target.value = 0;
+    // As if it lagged behind: going down, a top edge's middle stays back —
+    // it sags in; a bottom edge's swells out. Coming back, the other way.
+    const sign = side === "top" ? -1 : 1;
+    const trigger = watchSpeed(gsap, ScrollTrigger, speed, settle, (v) => {
+        if (lives.get(element) === live) live.target.value = sign * v;
+    });
+    bendSpeeds.set(element, trigger as unknown as Killable);
+    return trigger;
+}

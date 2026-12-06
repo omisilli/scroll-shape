@@ -1,7 +1,7 @@
 {
     "name": "@plusguard/scroll-shape",
-    "version": "0.3.1",
-    "description": "Shapes that move with the scroll: edges that bend (a section whose top comes in curved and flattens, a footer that bends as the page ends, a menu whose edge sweeps down as it opens) and shapes that turn into others (pictures whose sides wave, bands that make a picture seem to bend). On your own GSAP ScrollTrigger, with or without Lenis. Takes your GSAP, no second copy.",
+    "version": "0.4.0",
+    "description": "Shapes that move with the scroll: edges that bend (a section whose top comes in curved and flattens, a footer that bends as the page ends, a menu whose edge sweeps down as it opens), shapes that turn into others (pictures whose sides wave, bands that make a picture seem to bend), and things that move with its speed (cards that lean, an edge that lags behind). On your own GSAP ScrollTrigger, with or without Lenis. Takes your GSAP, no second copy.",
     "type": "module",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
@@ -21,5 +21,5 @@
     "license": "MIT",
     "author": "PlusGuard",
     "repository": { "type": "git", "url": "git+https://github.com/omisilli/scroll-shape.git" },
-    "keywords": ["gsap", "scrolltrigger", "lenis", "svg", "morph", "clip-path", "shape-divider", "scroll-animation"]
+    "keywords": ["gsap", "scrolltrigger", "lenis", "svg", "morph", "clip-path", "shape-divider", "scroll-animation", "skew", "velocity"]
 }
