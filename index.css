@@ -12,6 +12,10 @@
  *                            background colour; a band's — default the
  *                            colour behind the element.
  *
+ * What early.js writes, on a reload: --pg-scroll-shape-early-top or
+ * -bottom on a data-pg-scroll-shape-early element — the bend it was left
+ * at — and data-pg-scroll-shape-early on <html>.
+ *
  * What the script writes: --pg-scroll-shape-bend (bendEdge, bendWithSpeed:
  * 0 flat, 1 the full arch), --pg-scroll-shape-lean (leanWithSpeed: -1
  * going up fast to 1 going down fast), --pg-scroll-shape-progress (revealEdge, 0 closed, 1 open),
@@ -26,7 +30,7 @@
 
 /* The band and the arch are placed against the element. A position of
    your own wins. */
-:where([data-pg-scroll-shape-side], [data-pg-scroll-shape-reveal], [data-pg-scroll-shape-morph]) {
+:where([data-pg-scroll-shape-side], [data-pg-scroll-shape-reveal], [data-pg-scroll-shape-morph], html[data-pg-scroll-shape-early] [data-pg-scroll-shape-early]) {
     position: relative;
 }
 
@@ -70,6 +74,39 @@
         line to 100% 100%,
         curve to 0 100% with 50%
             calc(100% + 2 * var(--pg-scroll-shape-depth, clamp(1rem, 4vw, 4rem)) * var(--pg-scroll-shape-bend, 0)),
+        close
+    );
+}
+
+/* --- early.js: a reload's edge, before the script ---
+   An edge marked data-pg-scroll-shape-early, as it was left: early.js
+   wrote its bend, top or bottom. Drawn with shape() until bendEdge takes
+   the element (data-pg-scroll-shape on it) — both bands out, both edges
+   curved: the one that was not bent is flat, its band clipped away. */
+html[data-pg-scroll-shape-early] [data-pg-scroll-shape-early]:not([data-pg-scroll-shape])::before,
+html[data-pg-scroll-shape-early] [data-pg-scroll-shape-early]:not([data-pg-scroll-shape])::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: var(--pg-scroll-shape-depth, clamp(1rem, 4vw, 4rem));
+    background: inherit;
+    pointer-events: none;
+}
+html[data-pg-scroll-shape-early] [data-pg-scroll-shape-early]:not([data-pg-scroll-shape])::before {
+    bottom: 100%;
+}
+html[data-pg-scroll-shape-early] [data-pg-scroll-shape-early]:not([data-pg-scroll-shape])::after {
+    top: 100%;
+}
+html[data-pg-scroll-shape-early] [data-pg-scroll-shape-early]:not([data-pg-scroll-shape]) {
+    clip-path: shape(
+        from 0 0,
+        curve to 100% 0 with 50%
+            calc(-2 * var(--pg-scroll-shape-depth, clamp(1rem, 4vw, 4rem)) * var(--pg-scroll-shape-early-top, 0)),
+        line to 100% 100%,
+        curve to 0 100% with 50%
+            calc(100% + 2 * var(--pg-scroll-shape-depth, clamp(1rem, 4vw, 4rem)) * var(--pg-scroll-shape-early-bottom, 0)),
         close
     );
 }

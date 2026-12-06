@@ -10,7 +10,8 @@ speed: cards that lean as the page goes by fast, an edge that lags
 behind. Driven by your own GSAP — on your own ScrollTrigger, with or
 without Lenis.
 
-> **In development.** 0.4.0 has the edges, the morphs and the speed. The
+> **In development.** 0.5.0 has the edges, the morphs, the speed and
+> `early.js` (an edge as it was left, on a reload). The
 > first stable release will be 1.0.0.
 
 ```sh
@@ -40,11 +41,11 @@ so the page has one copy. On a page with Lenis, connect the two with
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.4.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/index.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
-    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.4.0/dist/index.js";
+    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/dist/index.js";
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
     // …
@@ -102,6 +103,60 @@ footer {
     /* Footer and arch fill the screen together at the page's end. */
     min-height: calc(100svh - var(--pg-scroll-shape-depth));
 }
+```
+
+### On a reload — `early.js`
+
+The browser puts a reloaded page back where it was at once, but the edge
+is drawn once the script has run — with React or Next, once the page has
+hydrated. Until then a footer that was bent at the page's end shows flat,
+and then bends.
+
+Give the element a name with `data-pg-scroll-shape-early` (letters,
+digits, `-` and `_`; each name once on a page) and put `early.js` in
+`<head>`:
+
+```html
+<head>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/index.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/early.js"></script>
+</head>
+…
+<footer data-pg-scroll-shape-early="footer">…</footer>
+```
+
+As the page is left, `bendEdge` notes each named edge's side and bend in
+`sessionStorage`. On a reload or Back/Forward — where the browser restores
+the scroll — `early.js`, a small classic script, reads that before
+anything is drawn: it marks `<html>` with `data-pg-scroll-shape-early` and
+writes each edge's bend in a `<style id="pg-scroll-shape-early">` of its
+own in `<head>`. `index.css` draws the edge from the first frame, with
+`shape()` whatever the way (in a browser without `shape()`, it stays flat
+until the script). Then `bendEdge` takes the element, holds the edge there
+until its tween writes the first value, and takes the rule out. The tween
+still runs from its own `from`. A fresh visit draws as before.
+
+Only `bendEdge` notes edges; `bendWithSpeed` rests flat, and a panel
+(`revealEdge`) is closed on a reload anyway.
+
+In React or Next, `early.js` goes in the root layout's `<head>` — inline,
+so the page waits for no extra file. It marks `<html>` only, never the
+element, so only `<html>` needs `suppressHydrationWarning`; React leaves
+the `<style>` it adds to `<head>` alone. In Next, a server component can
+read the file's text:
+
+```tsx
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+// From the app's folder, where next runs.
+const early = readFileSync(path.join(process.cwd(), "node_modules/@plusguard/scroll-shape/early.js"), "utf8");
+
+// in the root layout:
+<html suppressHydrationWarning>
+    <head>
+        <script dangerouslySetInnerHTML={{ __html: early }} />
+    </head>
 ```
 
 ## A panel that opens with a bending edge — `revealEdge`
@@ -298,6 +353,12 @@ early:
 | `--pg-scroll-shape-depth` | How far a bending edge goes out at most; a band's height. Default `clamp(1rem, 4vw, 4rem)`. |
 | `--pg-scroll-shape-lean-max` | How far `leanWithSpeed` leans at most. Default `8deg`. |
 | `--pg-scroll-shape-color` | `cap`'s colour (default: the element's background colour); a band's (default: the colour behind the element). |
+| `data-pg-scroll-shape-early` | In your markup: the edge's name, for `early.js`. |
+
+| `early.js` writes, on a reload | |
+| ------------------------------ | --- |
+| `data-pg-scroll-shape-early` | On `<html>`: it found edges to draw. |
+| `--pg-scroll-shape-early-top`, `-bottom` | On a named edge, from its own `<style>`: the bend it was left at. |
 
 | The script writes, on the element | |
 | --------------------------------- | --- |

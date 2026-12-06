@@ -49,6 +49,11 @@
  * data-pg-scroll-shape-side (bendEdge: top or bottom),
  * data-pg-scroll-shape-reveal (revealEdge: where it opens from).
  *
+ * A reload low down (bendEdge): the edge shows flat until the script has
+ * run — with React or Next, until the page has hydrated. Mark the element
+ * data-pg-scroll-shape-early="a-name" and put early.js in <head>: the edge
+ * is drawn from the first frame as it was left, and bendEdge takes over.
+ *
  * Reduced motion: a bending edge rests as it ends; a panel opens and
  * closes at once.
  *
@@ -134,6 +139,9 @@ type Live = {
     way: Way;
     /* What the tweens move: the bend, or how far open. */
     target: { value: number };
+    /* bendEdge on a reload: the bend early.js drew, drawn until the first
+       value is written. */
+    early: number | null;
     /* revealEdge: closing by going on — the panel held at the far side,
        its other edge moving. */
     leaving: boolean;
@@ -169,9 +177,17 @@ const BAND = "data-pg-scroll-shape-band";
 const GROUND = "--pg-scroll-shape-ground";
 const LEAN = "--pg-scroll-shape-lean";
 const LEANS = "data-pg-scroll-shape-lean";
+const EARLY = "data-pg-scroll-shape-early";
+/* What early.js reads on a reload: per address, each marked edge's side
+   and bend as the page was left. */
+const EARLY_STORE = "pg-scroll-shape-early";
+const EARLY_STYLE = "pg-scroll-shape-early";
 const SVG = "http://www.w3.org/2000/svg";
 
 const lives = new WeakMap<HTMLElement, Live>();
+/* bendEdge's edges marked for early.js: noted as the page is left. */
+const earlies = new Set<HTMLElement>();
+let noting = false;
 let defs: SVGSVGElement | null = null;
 let clipCount = 0;
 let shapeSupport: boolean | null = null;
@@ -212,6 +228,7 @@ function releaseEdge(element: HTMLElement): void {
     const live = lives.get(element);
     if (!live) return;
     live.observer.disconnect();
+    earlies.delete(element);
     takeDown(live);
     element.removeAttribute(SIDE);
     element.removeAttribute(REVEAL);
@@ -333,7 +350,7 @@ function measure(live: Live): void {
 
 function draw(live: Live): void {
     const { el, kind, way } = live;
-    const v = live.target.value;
+    const v = live.early ?? live.target.value;
     if (way !== "clip") {
         el.style.setProperty(kind.type === "bend" ? BEND : PROGRESS, String(v));
         return;
@@ -395,10 +412,12 @@ function liveOf(el: HTMLElement, kind: Kind, start: number): Live {
             },
             set value(next: number) {
                 value = next;
+                live.early = null;
                 // Let go of: a tween still running draws nothing on it.
                 if (lives.get(el) === live) draw(live);
             },
         },
+        early: null,
         leaving: false,
         moving: null,
         movingTo: 0,
@@ -443,7 +462,65 @@ export function bendEdge<T>(element: HTMLElement, options: BendEdgeOptions<T>): 
     const start = reduced() ? to : from;
     const live = liveOf(element, { type: "bend", side }, start);
     live.target.value = start;
+    if (element.hasAttribute(EARLY)) takeEarly(live, side);
     return tween(gsap, live, to, { ease: "none", ...vars });
+}
+
+/* --- early.js ---
+   An edge marked data-pg-scroll-shape-early: noted as the page is left;
+   on a reload, held where early.js drew it until the first value is
+   written — the tween still starts from its own `from`. */
+function takeEarly(live: Live, side: "top" | "bottom"): void {
+    const el = live.el;
+    earlies.add(el);
+    if (!noting) {
+        noting = true;
+        addEventListener("pagehide", noteEarlies);
+    }
+    if (!document.documentElement.hasAttribute(EARLY)) return;
+    const raw = getComputedStyle(el).getPropertyValue(`--pg-scroll-shape-early-${side}`).trim();
+    // Its rule taken out: let go of later, the element is not drawn as it
+    // was left.
+    dropEarlyRule(el.getAttribute(EARLY) || "");
+    if (!raw) return;
+    const bend = Number(raw);
+    if (!Number.isFinite(bend)) return;
+    live.early = bend;
+    draw(live);
+}
+
+function dropEarlyRule(name: string): void {
+    const sheet = (document.getElementById(EARLY_STYLE) as HTMLStyleElement | null)?.sheet;
+    if (!sheet) return;
+    for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+        const rule = sheet.cssRules[i];
+        if (rule instanceof CSSStyleRule && rule.selectorText.includes(`"${name}"`)) sheet.deleteRule(i);
+    }
+}
+
+/* Leaving the page (a reload too): each marked edge's side and bend, as
+   drawn, for early.js. */
+function noteEarlies(): void {
+    const note: { [name: string]: { side: string; bend: number } } = {};
+    earlies.forEach((el) => {
+        const live = lives.get(el);
+        const name = el.getAttribute(EARLY) || "";
+        if (!live || live.kind.type !== "bend" || !/^[\w-]+$/.test(name)) return;
+        const bend = live.early ?? live.target.value;
+        note[name] = { side: live.kind.side, bend: Number(bend.toFixed(4)) };
+    });
+    try {
+        const notes = JSON.parse(sessionStorage.getItem(EARLY_STORE) || "{}");
+        const key = location.pathname + location.search;
+        delete notes[key];
+        if (Object.keys(note).length) notes[key] = note;
+        // The newest 20 addresses are enough for Back and reloads.
+        const keys = Object.keys(notes);
+        keys.slice(0, Math.max(0, keys.length - 20)).forEach((k) => delete notes[k]);
+        sessionStorage.setItem(EARLY_STORE, JSON.stringify(notes));
+    } catch {
+        // Storage full or blocked: the edge comes a moment later, as before.
+    }
 }
 
 export function revealEdge<T>(element: HTMLElement, options: RevealEdgeOptions<T>): T {

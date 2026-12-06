@@ -8,7 +8,10 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>scroll-shape — example</title>
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.4.0/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/index.css" />
+        <!-- early.js: on a reload low down, the marked edges (data-pg-scroll-shape-early)
+             drawn from the first frame as they were left — not flat until the script runs. -->
+        <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/early.js"></script>
         <!-- Only takes effect with ?lenis: it styles html.lenis. -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
         <style>
@@ -706,7 +709,7 @@
             </p>
         </div>
 
-        <section class="edge" data-way="a">
+        <section class="edge" data-way="a" data-pg-scroll-shape-early="edge-a">
             <div class="inner">
                 <span class="badge">A — clip</span>
                 <h2>An SVG clipPath, its path written every frame</h2>
@@ -719,7 +722,7 @@
             </div>
         </section>
 
-        <section class="edge" data-way="b">
+        <section class="edge" data-way="b" data-pg-scroll-shape-early="edge-b">
             <div class="inner">
                 <span class="badge" id="b-badge">B — shape (the default)</span>
                 <h2>CSS draws the curve; the script writes one number</h2>
@@ -733,7 +736,7 @@
             </div>
         </section>
 
-        <section class="edge" data-way="c">
+        <section class="edge" data-way="c" data-pg-scroll-shape-early="edge-c">
             <div class="inner">
                 <span class="badge">C — cap</span>
                 <h2>Nothing clipped: an arch of the same colour, squashed</h2>
@@ -877,7 +880,7 @@
         </div>
 
         <!-- An example footer: made-up studio, made-up address. -->
-        <footer class="edge footer" id="footer" data-way="b">
+        <footer class="edge footer" id="footer" data-way="b" data-pg-scroll-shape-early="footer">
             <div class="footer-body">
                 <div class="footer-inner">
                     <div>
@@ -946,7 +949,7 @@
                 shapes,
                 leanWithSpeed,
                 bendWithSpeed,
-            } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.4.0/dist/index.js";
+            } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.0/dist/index.js";
             import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
             const { gsap, ScrollTrigger, CustomEase } = window;
             gsap.registerPlugin(ScrollTrigger, CustomEase);
