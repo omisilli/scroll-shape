@@ -10,10 +10,6 @@ speed: cards that lean as the page goes by fast, an edge that lags
 behind. Driven by your own GSAP — on your own ScrollTrigger, with or
 without Lenis.
 
-> **In development.** 0.5.1 has the edges, the morphs, the speed and
-> `early.js` (an edge as it was left, on a reload). The
-> first stable release will be 1.0.0.
-
 ```sh
 npm install gsap
 npm install @plusguard/scroll-shape
@@ -41,11 +37,11 @@ so the page has one copy. On a page with Lenis, connect the two with
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.0/index.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
-    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/dist/index.js";
+    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.0/dist/index.js";
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
     // …
@@ -129,8 +125,8 @@ digits, `-` and `_`; each name once on a page) and put `early.js` in
 
 ```html
 <head>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/index.css" />
-    <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.5.1/early.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.0/index.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.0/early.js"></script>
 </head>
 …
 <footer data-pg-scroll-shape-early="footer">…</footer>
