@@ -1,6 +1,166 @@
 /*
- * scroll-shape — the CSS half.
+ * scroll-shape — the CSS half. Load it once, with the script.
  *
- * In development (0.1.0): empty for now. Its custom properties will be
- * --pg-scroll-shape-…, its attributes data-pg-scroll-shape-….
+ * What you set, on the element (or any ancestor):
+ *   --pg-scroll-shape-way    shape (default) | clip | cap
+ *   --pg-scroll-shape-depth  how far a bending edge goes out at most
+ *                            (bendEdge). Default clamp(1rem, 4vw, 4rem).
+ *   --pg-scroll-shape-color  cap's colour. Default: the element's
+ *                            background colour.
+ *
+ * What the script writes: --pg-scroll-shape-bend (bendEdge, 0 flat, 1 the
+ * full arch), --pg-scroll-shape-progress (revealEdge, 0 closed, 1 open),
+ * --pg-scroll-shape-height (revealEdge with cap: the panel's height).
+ *
+ * A bending edge goes out of its element: the band it bends into is drawn
+ * here, above (or below) it, in its background — ::before for the top,
+ * ::after for the bottom; cap draws an arch there instead. So the element
+ * must not hide its overflow (clip an inner box instead), and keeps its
+ * own ::before or ::after free on that side.
  */
+
+/* The band and the arch are placed against the element. A position of
+   your own wins. */
+:where([data-pg-scroll-shape-side], [data-pg-scroll-shape-reveal]) {
+    position: relative;
+}
+
+/* --- bendEdge: shape and clip ---
+   The band the edge bends into, in the element's background. shape clips
+   it with a curve; clip with the script's path. */
+[data-pg-scroll-shape-side="top"]:is([data-pg-scroll-shape="shape"], [data-pg-scroll-shape="clip"])::before,
+[data-pg-scroll-shape-side="bottom"]:is([data-pg-scroll-shape="shape"], [data-pg-scroll-shape="clip"])::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: var(--pg-scroll-shape-depth, clamp(1rem, 4vw, 4rem));
+    background: inherit;
+    pointer-events: none;
+}
+[data-pg-scroll-shape-side="top"]:is([data-pg-scroll-shape="shape"], [data-pg-scroll-shape="clip"])::before {
+    bottom: 100%;
+}
+[data-pg-scroll-shape-side="bottom"]:is([data-pg-scroll-shape="shape"], [data-pg-scroll-shape="clip"])::after {
+    top: 100%;
+}
+
+/* The curve: from one corner to the other, its control point twice the
+   arch's height out — so the arch's top is the arch's height out. Below
+   0, the edge sags in. */
+[data-pg-scroll-shape="shape"][data-pg-scroll-shape-side="top"] {
+    clip-path: shape(
+        from 0 0,
+        curve to 100% 0 with 50%
+            calc(-2 * var(--pg-scroll-shape-depth, clamp(1rem, 4vw, 4rem)) * var(--pg-scroll-shape-bend, 0)),
+        line to 100% 100%,
+        line to 0 100%,
+        close
+    );
+}
+[data-pg-scroll-shape="shape"][data-pg-scroll-shape-side="bottom"] {
+    clip-path: shape(
+        from 0 0,
+        line to 100% 0,
+        line to 100% 100%,
+        curve to 0 100% with 50%
+            calc(100% + 2 * var(--pg-scroll-shape-depth, clamp(1rem, 4vw, 4rem)) * var(--pg-scroll-shape-bend, 0)),
+        close
+    );
+}
+
+/* --- revealEdge: shape ---
+   The edge at the progress of the height, bent by half the height ×
+   min(progress, 1 − progress): flat at both ends, most bent halfway. */
+[data-pg-scroll-shape="shape"][data-pg-scroll-shape-reveal="top"] {
+    clip-path: shape(
+        from 0 0,
+        line to 100% 0,
+        line to 100% calc(var(--pg-scroll-shape-progress, 0) * 100%),
+        curve to 0 calc(var(--pg-scroll-shape-progress, 0) * 100%) with 50%
+            calc(
+                var(--pg-scroll-shape-progress, 0) * 100% + 50% *
+                    min(var(--pg-scroll-shape-progress, 0), 1 - var(--pg-scroll-shape-progress, 0))
+            ),
+        close
+    );
+}
+[data-pg-scroll-shape="shape"][data-pg-scroll-shape-reveal="bottom"] {
+    clip-path: shape(
+        from 0 100%,
+        line to 100% 100%,
+        line to 100% calc(100% - var(--pg-scroll-shape-progress, 0) * 100%),
+        curve to 0 calc(100% - var(--pg-scroll-shape-progress, 0) * 100%) with 50%
+            calc(
+                100% - var(--pg-scroll-shape-progress, 0) * 100% - 50% *
+                    min(var(--pg-scroll-shape-progress, 0), 1 - var(--pg-scroll-shape-progress, 0))
+            ),
+        close
+    );
+}
+
+/* --- cap ---
+   Nothing clipped: an arch of the element's colour (and, revealing, a fill
+   behind the content), moved by transform alone. Behind the element's
+   content, within it. */
+[data-pg-scroll-shape="cap"] {
+    isolation: isolate;
+}
+[data-pg-scroll-shape-cap],
+[data-pg-scroll-shape-fill] {
+    position: absolute;
+    left: 0;
+    z-index: -1;
+    width: 100%;
+    pointer-events: none;
+}
+[data-pg-scroll-shape-cap] {
+    display: block;
+    overflow: visible;
+}
+
+/* bendEdge: in the band, outside the edge — a pixel over it, so no seam
+   shows. Only outwards: below 0 it lies flat. */
+[data-pg-scroll-shape-side] > [data-pg-scroll-shape-cap] {
+    height: var(--pg-scroll-shape-depth, clamp(1rem, 4vw, 4rem));
+}
+[data-pg-scroll-shape-side="top"] > [data-pg-scroll-shape-cap] {
+    bottom: calc(100% - 1px);
+    transform-origin: 50% 100%;
+    transform: scaleY(max(0, var(--pg-scroll-shape-bend, 0)));
+}
+[data-pg-scroll-shape-side="bottom"] > [data-pg-scroll-shape-cap] {
+    top: calc(100% - 1px);
+    transform-origin: 50% 0;
+    transform: scaleY(max(0, var(--pg-scroll-shape-bend, 0)));
+}
+
+/* revealEdge: the fill grows across the panel; the arch rides its edge,
+   swelling and settling — its height an eighth of the panel's, the most
+   the edge bends. */
+[data-pg-scroll-shape-reveal] > [data-pg-scroll-shape-fill] {
+    top: 0;
+    height: 100%;
+    transform: scaleY(var(--pg-scroll-shape-progress, 0));
+}
+[data-pg-scroll-shape-reveal="top"] > [data-pg-scroll-shape-fill] {
+    transform-origin: 50% 0;
+}
+[data-pg-scroll-shape-reveal="bottom"] > [data-pg-scroll-shape-fill] {
+    transform-origin: 50% 100%;
+}
+[data-pg-scroll-shape-reveal] > [data-pg-scroll-shape-cap] {
+    height: 12.5%;
+}
+[data-pg-scroll-shape-reveal="top"] > [data-pg-scroll-shape-cap] {
+    top: 0;
+    transform-origin: 50% 0;
+    transform: translateY(calc(var(--pg-scroll-shape-progress, 0) * var(--pg-scroll-shape-height, 100vh) - 1px))
+        scaleY(calc(2 * min(var(--pg-scroll-shape-progress, 0), 1 - var(--pg-scroll-shape-progress, 0))));
+}
+[data-pg-scroll-shape-reveal="bottom"] > [data-pg-scroll-shape-cap] {
+    bottom: 0;
+    transform-origin: 50% 100%;
+    transform: translateY(calc(var(--pg-scroll-shape-progress, 0) * var(--pg-scroll-shape-height, 100vh) * -1 + 1px))
+        scaleY(calc(2 * min(var(--pg-scroll-shape-progress, 0), 1 - var(--pg-scroll-shape-progress, 0))));
+}

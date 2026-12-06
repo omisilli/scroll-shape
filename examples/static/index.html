@@ -1,0 +1,1122 @@
+<!doctype html>
+<!-- Open by double-clicking: the scripts load from jsDelivr, pinned to this
+     release, so the page and the code always match; the pictures sit beside
+     this file. The switches reload the page with ?lenis, ?way, ?footer and
+     ?scrub. -->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>scroll-shape — example</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.2.0/index.css" />
+        <!-- Only takes effect with ?lenis: it styles html.lenis. -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
+        <style>
+            :root {
+                --bg: #f6f6f4;
+                --surface: #ffffff;
+                --fg: #18181b;
+                --muted: #6b6b72;
+                --line: #e4e4e0;
+                /* One colour per way, so the eye knows which it is on. */
+                --way-a: #5b3df5;
+                --way-b: #0e8f7e;
+                --way-c: #e8512c;
+                --menu: #1d1340;
+                --footer: #ff7eb3;
+                /* How far the edge bends at most: the band above each
+                   section that the arch rises into. */
+                --pg-scroll-shape-depth: clamp(4rem, 14vw, 12rem);
+                color-scheme: light;
+                scrollbar-gutter: stable;
+            }
+            /* Dark: as the switch says — or the system, its default. */
+            :root[data-scheme="dark"] {
+                --bg: #111113;
+                --surface: #1b1b1f;
+                --fg: #ededef;
+                --muted: #9a9aa3;
+                --line: #2c2c31;
+                color-scheme: dark;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+            body {
+                font:
+                    16px/1.6 system-ui,
+                    -apple-system,
+                    "Segoe UI",
+                    Roboto,
+                    sans-serif;
+                color: var(--fg);
+                background: var(--bg);
+            }
+            code {
+                font:
+                    0.85em/1.4 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    monospace;
+                padding: 0.15em 0.4em;
+                border-radius: 0.35em;
+                background: color-mix(in srgb, currentColor 10%, transparent);
+            }
+            .page {
+                max-width: 46rem;
+                margin: 0 auto;
+                padding: 4rem 1.25rem;
+                display: grid;
+                gap: 1.5rem;
+            }
+            h1 {
+                font-size: 1.6rem;
+            }
+            h2 {
+                font-size: 1.1rem;
+            }
+            .page p {
+                color: var(--muted);
+            }
+            .switches {
+                display: grid;
+                gap: 0.6rem;
+                font-size: 0.9rem;
+            }
+            .switches > div {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.4rem;
+            }
+            .switches span {
+                min-width: 11rem;
+                color: var(--muted);
+            }
+            .switches a {
+                color: inherit;
+                text-decoration: none;
+                padding: 0.3rem 0.7rem;
+                border: 1px solid var(--line);
+                border-radius: 0.5rem;
+                background: var(--surface);
+            }
+            .switches a[aria-current="true"] {
+                background: var(--fg);
+                color: var(--bg);
+                border-color: var(--fg);
+            }
+            .status {
+                position: fixed;
+                top: 0.75rem;
+                right: 0.75rem;
+                z-index: 30;
+                font:
+                    0.75rem/1.6 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    monospace;
+                white-space: pre;
+                padding: 0.5rem 0.75rem;
+                border-radius: 0.6rem;
+                color: var(--bg);
+                background: color-mix(in srgb, var(--fg) 88%, transparent);
+                pointer-events: none;
+            }
+
+            /* --- The edge: three sections, one way each ---
+               --pg-scroll-shape-way says which: clip (A), shape (B), cap (C).
+               The arch rises out of each section's top, over the one before;
+               the sections keep their place and their size. */
+            .edge {
+                --pg-scroll-shape-depth: clamp(4rem, 14vw, 12rem);
+                padding: 4rem 1.25rem 8rem;
+                min-height: 120svh;
+                color: #fff;
+            }
+            .edge .inner {
+                max-width: 46rem;
+                margin: 0 auto;
+                display: grid;
+                gap: 1rem;
+            }
+            .edge h2 {
+                font-size: clamp(1.4rem, 4vw, 2.2rem);
+                line-height: 1.2;
+            }
+            .edge p {
+                color: rgb(255 255 255 / 0.82);
+            }
+            .edge .badge {
+                width: fit-content;
+                font: 0.75rem/1.4 ui-monospace, monospace;
+                padding: 0.25rem 0.5rem;
+                border-radius: 0.4rem;
+                color: #18181b;
+                background: #fff;
+            }
+            .before {
+                max-width: 46rem;
+                margin: 0 auto;
+                padding: 6rem 1.25rem;
+                min-height: 70svh;
+                display: grid;
+                align-content: start;
+                gap: 1rem;
+            }
+            .before p {
+                color: var(--muted);
+            }
+            .edge[data-way="a"] {
+                --pg-scroll-shape-way: clip;
+                background: var(--way-a);
+            }
+            .edge[data-way="b"] {
+                --pg-scroll-shape-way: shape;
+                background: var(--way-b);
+            }
+            .edge[data-way="c"] {
+                --pg-scroll-shape-way: cap;
+                background: var(--way-c);
+            }
+            .after {
+                max-width: 46rem;
+                margin: 0 auto;
+                padding: 6rem 1.25rem 30svh;
+                display: grid;
+                gap: 1rem;
+            }
+            .after p {
+                color: var(--muted);
+            }
+
+            /* --- Pictures whose shape changes on scroll ---
+               Codrops' "How to Animate SVG Shapes on Scroll", on this
+               page's switches: each path has a shape to start from (d) and
+               one to end at (data-path-to), with the same commands; GSAP
+               moves one into the other while its section crosses the
+               screen. Two kinds:
+               - a band at a picture's edge, in the ground's colour, that
+                 changes shape: the picture seems to bend (like C — a
+                 plain ground only);
+               - a picture clipped by a shape that changes (like A — over
+                 anything). The shape in the picture's own 0–1 box, so it
+                 follows its size.
+               The pictures: Unsplash, by way of the Codrops demo — kept
+               beside this page, not linked. */
+            .tea {
+                --tea-bg: #e2ded6;
+                --tea-fg: #1c1a17;
+                background: var(--tea-bg);
+                color: var(--tea-fg);
+                overflow-x: clip;
+            }
+            .tea .serif {
+                font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+                font-weight: 400;
+                line-height: 0.9;
+                letter-spacing: -0.01em;
+            }
+            .tea-intro {
+                max-width: 46rem;
+                margin: 0 auto;
+                padding: 8rem 1.25rem 6rem;
+                display: grid;
+                gap: 1rem;
+            }
+            .tea-intro h2 {
+                font-size: clamp(2.6rem, 9vw, 5.5rem);
+            }
+            .tea-intro p {
+                color: rgb(28 26 23 / 0.72);
+            }
+            .tea-intro .note {
+                font-size: 0.875rem;
+            }
+            /* A picture's box: its size here, the picture filling it. */
+            .pg-imageGroup {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                overflow: hidden;
+            }
+            .pg-imageGroup img {
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+            /* A picture the width of the page, a band at its top and bottom. */
+            .bleed {
+                position: relative;
+                height: 100svh;
+            }
+            .bleed .pg-imageGroup {
+                width: 100%;
+                height: 100%;
+            }
+            .bleed .pg-imageGroup img {
+                object-position: 50% 100%;
+            }
+            .sep {
+                position: absolute;
+                left: 0;
+                z-index: 1;
+                width: 100%;
+                height: clamp(4rem, 12vw, 9.5rem);
+                fill: var(--tea-bg);
+                pointer-events: none;
+            }
+            .sep-up {
+                top: -1px;
+            }
+            .sep-down {
+                bottom: -1px;
+            }
+            .bleed-title {
+                position: absolute;
+                z-index: 2;
+                inset: 0;
+                display: grid;
+                align-content: center;
+                justify-items: end;
+                padding: 0 8vw;
+                text-align: right;
+                color: #f1ede4;
+            }
+            .bleed-title span {
+                font-size: clamp(1.6rem, 6vw, 4.5rem);
+            }
+            .bleed-title strong {
+                font-weight: 400;
+                font-size: clamp(3rem, 13vw, 10rem);
+            }
+            /* Words beside a picture whose sides curve in. */
+            .sides {
+                max-width: 72rem;
+                margin: 0 auto;
+                padding: 14vh 1.25rem 20vh;
+                display: grid;
+                gap: 3rem;
+                align-items: center;
+            }
+            .sides-text {
+                display: grid;
+                gap: 1.25rem;
+            }
+            .sides-text h2 {
+                font-size: clamp(3rem, 10vw, 7rem);
+            }
+            .sides-text p {
+                max-width: 34ch;
+                font-size: 1.15rem;
+                color: rgb(28 26 23 / 0.8);
+            }
+            .clip-tall {
+                width: auto;
+                height: min(80svh, calc((100vw - 2.5rem) * 1.5));
+                aspect-ratio: 2 / 3;
+                justify-self: center;
+            }
+            /* Four pictures, their sides waving. */
+            .pairs {
+                max-width: 60rem;
+                margin: 0 auto;
+                padding: 14vh 1.25rem 24vh;
+                display: grid;
+                gap: 10vw;
+                justify-items: center;
+            }
+            .pairs .clip-tall {
+                height: min(70svh, calc((100vw - 2.5rem) * 1.5), 36rem);
+            }
+            /* Three pictures in a column, each fitting into the one above. */
+            .stacked {
+                padding: 16vh 1.25rem 26vh;
+                display: grid;
+                justify-items: center;
+            }
+            .stacked .interlude {
+                writing-mode: vertical-rl;
+                margin-bottom: 8vh;
+                font-size: clamp(2rem, 6vw, 4.5rem);
+            }
+            .clip-wide {
+                --clip-height: min(70svh, calc((100vw - 2.5rem) / 1.4));
+                width: auto;
+                height: var(--clip-height);
+                aspect-ratio: 1000 / 715;
+            }
+            .clip-wide + .clip-wide {
+                margin-top: calc(var(--clip-height) * -0.28);
+            }
+            /* On black: a picture in a shape that turns. */
+            .dark {
+                padding: 14vh 1.25rem 18vh;
+                display: grid;
+                gap: 2rem;
+                justify-items: center;
+                align-items: center;
+                color: var(--tea-bg);
+                background: #0b0a09;
+            }
+            .dark h2 {
+                font-size: clamp(3rem, 10vw, 7.5rem);
+            }
+            .clip-square {
+                width: auto;
+                height: min(70svh, calc(100vw - 2.5rem));
+                aspect-ratio: 1;
+            }
+            @media (width >= 53em) {
+                .sides {
+                    grid-template-columns: 1fr auto;
+                }
+                .pairs {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+                .pairs > :nth-child(even) {
+                    margin-top: 40vh;
+                }
+                .dark {
+                    grid-template-columns: auto 1fr;
+                    padding-inline: 8vw;
+                }
+            }
+
+            /* --- A footer, the way poppr.be does it ---
+               The page's last section, the other way round: its edge comes
+               in flat and bends as you scroll on, most at the very end of
+               the page — and only a little, a shallower band than the
+               sections above. The arch rises above the footer's top, into
+               the page before it — never into the footer, so nothing in it
+               is ever cut off. Its words rise a little slower than the
+               page: they start a little higher, within the room above
+               them, and come to rest at the end. */
+            .edge.footer {
+                --pg-scroll-shape-depth: clamp(1rem, 3vw, 3rem);
+                /* The arch above it and the footer fill the screen together
+                   at the page's end, so the arch is seen when it is fullest. */
+                min-height: calc(100svh - var(--pg-scroll-shape-depth));
+                padding: 0;
+                display: grid;
+                color: #1a0b14;
+                background: var(--footer);
+            }
+            .footer-body {
+                overflow: hidden;
+                display: grid;
+            }
+            .footer-inner {
+                width: 100%;
+                max-width: 72rem;
+                margin: 0 auto;
+                /* Room at the bottom for the menu buttons. */
+                padding: 6rem 1.25rem 4.5rem;
+                display: grid;
+                grid-template-rows: auto 1fr auto;
+                gap: 3rem;
+            }
+            .footer .big {
+                font-size: clamp(2.4rem, 8vw, 6rem);
+                font-weight: 800;
+                line-height: 1;
+                letter-spacing: -0.02em;
+                color: inherit;
+            }
+            .footer .mail {
+                display: inline-block;
+                margin-top: 1.25rem;
+                font-size: clamp(1.1rem, 3vw, 1.6rem);
+                font-weight: 600;
+                color: inherit;
+                text-underline-offset: 0.2em;
+            }
+            .footer .cols {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+                gap: 2rem;
+                align-content: end;
+            }
+            .footer h3 {
+                font-size: 0.8rem;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                opacity: 0.65;
+                margin-bottom: 0.6rem;
+            }
+            .footer ul {
+                list-style: none;
+                padding: 0;
+                display: grid;
+                gap: 0.3rem;
+            }
+            .footer .cols a,
+            .footer .legal a {
+                color: inherit;
+                text-decoration: none;
+            }
+            .footer address {
+                font-style: normal;
+            }
+            .footer .legal {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                gap: 1rem;
+                padding-top: 1.25rem;
+                border-top: 1px solid rgb(26 11 20 / 0.2);
+                font-size: 0.875rem;
+            }
+
+            /* --- The menu: the edge on a clock (revealEdge) ---
+               A full-screen panel whose lower edge comes down from the top:
+               flat as it starts, most bent halfway, flat as it lands. Its
+               showing, its scroll lock, its focus: the page's own. */
+            .menu {
+                position: fixed;
+                inset: 0 0 auto;
+                height: 100dvh;
+                z-index: 20;
+                color: #fff;
+                background: var(--menu);
+                visibility: hidden;
+            }
+            .menu[data-open] {
+                visibility: visible;
+            }
+            .menu[data-way="a"] {
+                --pg-scroll-shape-way: clip;
+            }
+            .menu[data-way="b"] {
+                --pg-scroll-shape-way: shape;
+            }
+            .menu[data-way="c"] {
+                --pg-scroll-shape-way: cap;
+            }
+            /* C clips nothing: the words fade in instead. */
+            .menu[data-way="c"] .menu-inner {
+                opacity: calc(var(--pg-scroll-shape-progress, 0) * 2 - 1);
+            }
+            .menu-inner {
+                position: relative;
+                height: 100%;
+                max-width: 46rem;
+                margin: 0 auto;
+                padding: 5rem 1.25rem 2rem;
+                display: grid;
+                align-content: center;
+                gap: 0.25rem;
+            }
+            .menu-inner a {
+                color: inherit;
+                text-decoration: none;
+                font-size: clamp(2.2rem, 9vw, 4.5rem);
+                font-weight: 800;
+                line-height: 1.1;
+            }
+            .menu-inner .note {
+                margin-top: 1.5rem;
+                color: rgb(255 255 255 / 0.7);
+            }
+            .menu .close {
+                position: absolute;
+                top: 1rem;
+                left: 1rem;
+            }
+            /* The buttons that open it: always at hand, bottom left — under
+               the menu once it is open. */
+            .launch {
+                position: fixed;
+                left: 0.75rem;
+                bottom: 0.75rem;
+                z-index: 15;
+                display: flex;
+                gap: 0.4rem;
+            }
+            .launch button,
+            .menu .close {
+                padding: 0.55rem 0.9rem;
+                border: 0;
+                border-radius: 999px;
+                font: inherit;
+                font-size: 0.875rem;
+                font-weight: 600;
+                color: #fff;
+                cursor: pointer;
+            }
+            .launch [data-open-menu="a"] {
+                background: var(--way-a);
+            }
+            .launch [data-open-menu="b"] {
+                background: var(--way-b);
+            }
+            .launch [data-open-menu="c"] {
+                background: var(--way-c);
+            }
+            .menu .close {
+                background: rgb(255 255 255 / 0.15);
+            }
+            html[data-menu-open] {
+                overflow: hidden;
+            }
+
+            /* The colour-scheme switch. */
+            .scheme {
+                display: inline-flex;
+                width: fit-content;
+                gap: 0.25rem;
+                margin-top: 1rem;
+                padding: 0.25rem;
+                border: 1px solid var(--line);
+                border-radius: 999px;
+            }
+            .scheme button {
+                padding: 0.35rem 0.8rem;
+                margin: 0;
+                border: 0;
+                border-radius: 999px;
+                font: inherit;
+                font-size: 0.8125rem;
+                line-height: 1.2;
+                color: var(--muted);
+                background: none;
+                cursor: pointer;
+            }
+            .scheme button[aria-pressed="true"] {
+                color: var(--bg);
+                background: var(--fg);
+            }
+        </style>
+        <script>
+            // Light or dark before the first paint: the switch's choice — one for
+            // every example — or the system's.
+            (() => {
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem("pg-example-scheme") || "system";
+                } catch {}
+                const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+                document.documentElement.dataset.scheme = dark ? "dark" : "light";
+            })();
+        </script>
+    </head>
+    <body>
+        <!-- The pictures' shapes: Codrops' demo (MIT), each from its d to its
+             data-path-to. In the picture's 0–1 box: the path drawn at
+             Codrops' size, scaled down by its transform. -->
+        <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+            <defs>
+                <clipPath id="tea-side" clipPathUnits="objectBoundingBox">
+                    <path transform="scale(0.002 0.0013333)" d="M 0 0 L 500 0 C 500 599.6 500 677.1 500 750 L 0 750 C 0 205 0 105 0 0 Z" data-path-to="M 0 0 L 500 0 C 331 608 485 551 500 750 L 0 750 C 120 281 7 296 0 0 Z" />
+                </clipPath>
+                <clipPath id="tea-wave-1" clipPathUnits="objectBoundingBox">
+                    <path transform="scale(0.002 0.0013316)" d="M 50 0 L 500 1 C 397.3 110.7 380.7 235.5 450 375.5 C 519.3 515.5 519.3 640.7 450 751 L 0 751 C 100.7 624.7 120.7 499.5 60 375.5 C -0.7 251.5 -4 126.3 50 0 Z" data-path-to="M 0 0 L 450 1 C 508 97 508 221.8 450 375.5 C 392 529.2 408.7 654.3 500 751 L 50 751 C -6.7 600.3 -3.3 475.2 60 375.5 C 123.3 275.8 103.3 150.7 0 0 Z" />
+                </clipPath>
+                <clipPath id="tea-wave-2" clipPathUnits="objectBoundingBox">
+                    <path transform="scale(0.002 0.0013316)" d="M 50 0 L 500 1 C 397.3 110.7 380.7 235.5 450 375.5 C 519.3 515.5 519.3 640.7 450 751 L 0 751 C 100.7 624.7 120.7 499.5 60 375.5 C -0.7 251.5 -4 126.3 50 0 Z" data-path-to="M 0 0 L 450 1 C 508 97 508 221.8 450 375.5 C 392 529.2 408.7 654.3 500 751 L 50 751 C -6.7 600.3 -3.3 475.2 60 375.5 C 123.3 275.8 103.3 150.7 0 0 Z" />
+                </clipPath>
+                <clipPath id="tea-wave-3" clipPathUnits="objectBoundingBox">
+                    <path transform="scale(0.002 0.0013316)" d="M 50 0 L 500 1 C 397.3 110.7 380.7 235.5 450 375.5 C 519.3 515.5 519.3 640.7 450 751 L 0 751 C 100.7 624.7 120.7 499.5 60 375.5 C -0.7 251.5 -4 126.3 50 0 Z" data-path-to="M 0 0 L 450 1 C 508 97 508 221.8 450 375.5 C 392 529.2 408.7 654.3 500 751 L 50 751 C -6.7 600.3 -3.3 475.2 60 375.5 C 123.3 275.8 103.3 150.7 0 0 Z" />
+                </clipPath>
+                <clipPath id="tea-wave-4" clipPathUnits="objectBoundingBox">
+                    <path transform="scale(0.002 0.0013316)" d="M 50 0 L 500 1 C 397.3 110.7 380.7 235.5 450 375.5 C 519.3 515.5 519.3 640.7 450 751 L 0 751 C 100.7 624.7 120.7 499.5 60 375.5 C -0.7 251.5 -4 126.3 50 0 Z" data-path-to="M 0 0 L 450 1 C 508 97 508 221.8 450 375.5 C 392 529.2 408.7 654.3 500 751 L 50 751 C -6.7 600.3 -3.3 475.2 60 375.5 C 123.3 275.8 103.3 150.7 0 0 Z" />
+                </clipPath>
+                <clipPath id="tea-band-1" clipPathUnits="objectBoundingBox">
+                    <path transform="scale(0.001 0.0013986)" d="M 0 169 C 174 56.3 343.7 0 509 0 C 674.3 0 838 46.3 1000 169 L 1000 525 C 831.3 383 664.6 312 500 312 C 335.4 312 168.7 383 0 525 L 0 169 Z" data-path-to="M 0 169 C 186.7 325 362.7 403 528 403 C 693.3 403 850.7 315 1000 169 L 1000 525 C 843.9 651.7 683.6 715 519 715 C 354.4 715 181.4 651.7 0 525 L 0 169 Z" />
+                </clipPath>
+                <clipPath id="tea-band-2" clipPathUnits="objectBoundingBox">
+                    <path transform="scale(0.001 0.0013986)" d="M 0 169 C 174 56.3 343.7 0 509 0 C 674.3 0 838 46.3 1000 169 L 1000 525 C 831.3 383 664.6 312 500 312 C 335.4 312 168.7 383 0 525 L 0 169 Z" data-path-to="M 0 169 C 186.7 325 362.7 403 528 403 C 693.3 403 850.7 315 1000 169 L 1000 525 C 843.9 651.7 683.6 715 519 715 C 354.4 715 181.4 651.7 0 525 L 0 169 Z" />
+                </clipPath>
+                <clipPath id="tea-band-3" clipPathUnits="objectBoundingBox">
+                    <path transform="scale(0.001 0.0013986)" d="M 0 169 C 174 56.3 343.7 0 509 0 C 674.3 0 838 46.3 1000 169 L 1000 525 C 831.3 383 664.6 312 500 312 C 335.4 312 168.7 383 0 525 L 0 169 Z" data-path-to="M 0 169 C 186.7 325 362.7 403 528 403 C 693.3 403 850.7 315 1000 169 L 1000 525 C 843.9 651.7 683.6 715 519 715 C 354.4 715 181.4 651.7 0 525 L 0 169 Z" />
+                </clipPath>
+                <clipPath id="tea-blob" clipPathUnits="objectBoundingBox">
+                    <path transform="scale(0.0016667 0.0016667)" d="M494.246 145.646c25 39 10.2 103.8-1.2 157.2-11.4 53.4-19.5 95.3-44.5 129.3-25 34-66.9 60.1-120.6 71.7-53.6 11.7-118.9 9-163.7-25-44.8-34-69.2-99.3-71.9-167.3-2.7-68 16.2-138.7 61-177.7 44.9-39 115.6-46.3 183.4-43.4 67.7 3 132.5 16.2 157.5 55.2" data-path-to="M422.248 192.542c44.2 49.2 94.8 86.9 111.3 141.1 16.5 54.2-1.1 124.9-45.3 161.8-44.2 36.8-114.9 39.7-167.9 22.1-53.1-17.7-88.4-56-137.1-92.9-48.6-36.8-110.6-72.1-121.2-118.1-10.6-46 30.1-102.5 78.8-151.7 48.7-49.2 105.2-90.9 152.4-81.5 47.1 9.4 84.8 70 129 119.2" />
+                </clipPath>
+            </defs>
+        </svg>
+
+        <div class="status" id="status"></div>
+
+        <main class="page">
+            <h1>scroll-shape — edges that bend</h1>
+            <p>
+                Each coloured section below has a top edge that bends like an arch as it comes into view, and
+                flattens as you scroll it up: <code>bendEdge</code> on a ScrollTrigger timeline. The same edge, drawn
+                three ways — <code>--pg-scroll-shape-way</code> picks one. The footer bends the other way round: flat
+                as it comes, most bent at the page's end. The buttons at the bottom left open a menu whose edge does
+                it on a clock: <code>revealEdge</code>. The panel at the top right counts frames a second.
+            </p>
+            <div class="scheme" role="group" aria-label="Colour scheme">
+                <button type="button" data-scheme-choice="system">System</button>
+                <button type="button" data-scheme-choice="light">Light</button>
+                <button type="button" data-scheme-choice="dark">Dark</button>
+            </div>
+            <div class="switches">
+                <div>
+                    <span>Smooth scroll</span>
+                    <a data-q="lenis" data-v="">without Lenis</a>
+                    <a data-q="lenis" data-v="1">with Lenis (and gsap-connector)</a>
+                </div>
+                <div>
+                    <span>Way</span>
+                    <a data-q="way" data-v="">all three, one under the other</a>
+                    <a data-q="way" data-v="a">A</a>
+                    <a data-q="way" data-v="b">B</a>
+                    <a data-q="way" data-v="c">C</a>
+                </div>
+                <div>
+                    <span>The footer, drawn by</span>
+                    <a data-q="footer" data-v="a">A</a>
+                    <a data-q="footer" data-v="">B</a>
+                    <a data-q="footer" data-v="c">C</a>
+                </div>
+                <div>
+                    <span>The edge follows</span>
+                    <a data-q="scrub" data-v="">once smoothed — true with Lenis, 0.5 without</a>
+                    <a data-q="scrub" data-v="0.5">scrub: 0.5</a>
+                    <a data-q="scrub" data-v="true">scrub: true</a>
+                </div>
+            </div>
+            <p id="explain"></p>
+            <p>↓ Scroll</p>
+        </main>
+
+        <div class="before">
+            <h2>Before the first section</h2>
+            <p>
+                The page's own ground. The section coming up reaches into this band from below: the arch rises
+                over these lines and settles as you go.
+            </p>
+        </div>
+
+        <section class="edge" data-way="a">
+            <div class="inner">
+                <span class="badge">A — clip</span>
+                <h2>An SVG clipPath, its path written every frame</h2>
+                <p>
+                    <code>--pg-scroll-shape-way: clip</code> — the package makes an SVG <code>&lt;clipPath&gt;</code>
+                    for the section and writes its path in the section's pixels as the scroll moves, and again when
+                    the section changes size. poppr.be draws it this way. Works over anything — a picture, a video,
+                    a gradient — in every browser; the heaviest of the three.
+                </p>
+            </div>
+        </section>
+
+        <section class="edge" data-way="b">
+            <div class="inner">
+                <span class="badge" id="b-badge">B — shape (the default)</span>
+                <h2>CSS draws the curve; the script writes one number</h2>
+                <p>
+                    <code>--pg-scroll-shape-way: shape</code> — <code>clip-path: shape()</code> in the package's CSS,
+                    in the section's own percentages, so it follows its size by itself. The script writes only
+                    <code>--pg-scroll-shape-bend</code>, from 0 (flat) to 1 (the full arch). Works over anything,
+                    like A; a browser from 2025 on (Safari 18.4, Chrome 135, Firefox 148) — before that, the package
+                    draws it as A.
+                </p>
+            </div>
+        </section>
+
+        <section class="edge" data-way="c">
+            <div class="inner">
+                <span class="badge">C — cap</span>
+                <h2>Nothing clipped: an arch of the same colour, squashed</h2>
+                <p>
+                    <code>--pg-scroll-shape-way: cap</code> — above the section sits an SVG arch of its colour, and
+                    <code>transform: scaleY()</code> flattens it: the graphics card's work alone, no shape redrawn.
+                    The lightest; but the section must be one plain colour, or the arch shows.
+                </p>
+            </div>
+        </section>
+
+        <!-- Pictures whose shape changes on scroll. -->
+        <div class="tea" id="pictures">
+            <div class="tea-intro">
+                <h2 class="serif">Pictures that bend</h2>
+                <p>
+                    The same idea on pictures, the way Codrops' "How to Animate SVG Shapes on Scroll" does it: a
+                    path with a shape to start from and one to end at, and GSAP moving one into the other while its
+                    picture crosses the screen. A band in the ground's colour at a picture's edge — the picture seems
+                    to bend; or the picture itself clipped by the shape — its sides curve, wave, turn.
+                </p>
+                <p class="note">Pictures: Unsplash, by way of the Codrops demo — kept beside this page, not linked.</p>
+            </div>
+
+            <section class="bleed" data-morph>
+                <div class="pg-imageGroup"><img src="./images/tea-01.jpg" alt="" loading="lazy" /></div>
+                <svg class="sep sep-up" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M 0 0 C 37 0 70 0 100 0 L 0 0 Z" data-path-to="M 0 0 C 35 21 70 0 100 0 L 0 0 Z" />
+                </svg>
+                <svg class="sep sep-down" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M 0 0 C 18 1 61 9 100 0 L 100 10 H 0 Z" data-path-to="M 0 0 C 29 6 78 17 100 0 L 100 10 H 0 Z" />
+                </svg>
+            </section>
+
+            <section class="sides">
+                <div class="sides-text">
+                    <h2 class="serif">Brewed<br />slowly</h2>
+                    <p>
+                        Its sides curve in as it rises: the picture is clipped by a shape in its own box, and the
+                        scroll moves that shape from straight to bent. It works over anything — the ground here
+                        could be a picture too.
+                    </p>
+                </div>
+                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-side)">
+                    <img src="./images/tea-02.jpg" alt="" loading="lazy" />
+                </div>
+            </section>
+
+            <section class="bleed" data-morph>
+                <div class="pg-imageGroup"><img src="./images/tea-03.jpg" alt="" loading="lazy" /></div>
+                <svg class="sep sep-up" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M 0 0 C 40 0 60 0 100 0 L 0 0 Z" data-path-to="M 0 0 C 40 10 60 10 100 0 L 0 0 Z" />
+                </svg>
+                <svg class="sep sep-down" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M 0 0 C 40 0 60 0 100 0 L 100 10 H 0 Z" data-path-to="M 0 0 C 25 13 75 13 100 0 L 100 10 H 0 Z" />
+                </svg>
+                <div class="bleed-title serif"><span>A study of</span><strong>Patience</strong></div>
+            </section>
+
+            <section class="pairs">
+                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-wave-1)">
+                    <img src="./images/tea-04.jpg" alt="" loading="lazy" />
+                </div>
+                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-wave-2)">
+                    <img src="./images/tea-05.jpg" alt="" loading="lazy" />
+                </div>
+                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-wave-3)">
+                    <img src="./images/tea-06.jpg" alt="" loading="lazy" />
+                </div>
+                <div class="pg-imageGroup clip-tall" data-morph style="clip-path: url(#tea-wave-4)">
+                    <img src="./images/tea-07.jpg" alt="" loading="lazy" />
+                </div>
+            </section>
+
+            <section class="bleed" data-morph>
+                <div class="pg-imageGroup"><img src="./images/tea-03.jpg" alt="" loading="lazy" /></div>
+                <svg class="sep sep-up" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M 0 0 C 23 0 35 0 50 0 C 65 0 74 0 100 0 L 0 0 Z" data-path-to="M 0 0 C 17 21.6 35.2 1.2 50 1.4 C 65.2 1.5 83 21.6 100 0 L 0 0 Z" />
+                </svg>
+                <svg class="sep sep-down" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M 24 0 C 33 0 30 0 49 0 C 64 0 65 0.1 74 0 C 83 0 82 0 100 0 L 100 10 L 0 10 L 0 0 C 11 0 15 0.1 24 0 Z" data-path-to="M 24 0 C 33 0 37 10 49 10 C 61 10 65 0.1 74 0 C 83 0 90 10 100 0 L 100 10 L 0 10 L 0 0 C 9 7 15 0.1 24 0 Z" />
+                </svg>
+                <div class="bleed-title serif"><span>The language of</span><strong>Steam</strong></div>
+            </section>
+
+            <section class="stacked">
+                <p class="interlude serif">slow · warm · still</p>
+                <div class="pg-imageGroup clip-wide" data-morph style="clip-path: url(#tea-band-1)">
+                    <img src="./images/tea-08.jpg" alt="" loading="lazy" />
+                </div>
+                <div class="pg-imageGroup clip-wide" data-morph style="clip-path: url(#tea-band-2)">
+                    <img src="./images/tea-09.jpg" alt="" loading="lazy" />
+                </div>
+                <div class="pg-imageGroup clip-wide" data-morph style="clip-path: url(#tea-band-3)">
+                    <img src="./images/tea-10.jpg" alt="" loading="lazy" />
+                </div>
+            </section>
+
+            <section class="dark">
+                <div class="pg-imageGroup clip-square" data-morph style="clip-path: url(#tea-blob)">
+                    <img src="./images/tea-11.jpg" alt="" loading="lazy" />
+                </div>
+                <h2 class="serif">Still<br />water</h2>
+            </section>
+        </div>
+
+        <div class="after">
+            <h2>After the sections</h2>
+            <p>
+                Scroll back up: each edge bends again as its section goes down the screen. Open the menu with
+                each of the three buttons. And keep going: the page ends in a footer, the way poppr.be's does —
+                its edge comes in flat and bends a little as you go on, most at the very end; its words rise a
+                little slower than the page.
+            </p>
+        </div>
+
+        <!-- An example footer: made-up studio, made-up address. -->
+        <footer class="edge footer" id="footer" data-way="b">
+            <div class="footer-body">
+                <div class="footer-inner">
+                    <div>
+                        <p class="big">Got an idea?<br />Let's build it.</p>
+                        <a class="mail" href="mailto:hello@example.com">hello@example.com</a>
+                    </div>
+                    <div class="cols">
+                        <div>
+                            <h3>Pages</h3>
+                            <ul>
+                                <li><a href="#">Work</a></li>
+                                <li><a href="#">About</a></li>
+                                <li><a href="#">Services</a></li>
+                                <li><a href="#">Contact</a></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3>Follow</h3>
+                            <ul>
+                                <li><a href="#">Instagram</a></li>
+                                <li><a href="#">LinkedIn</a></li>
+                                <li><a href="#">Behance</a></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3>Studio</h3>
+                            <address>Example Street 1<br />1000 Example City</address>
+                        </div>
+                    </div>
+                    <div class="legal">
+                        <span>© 2026 Example Studio</span>
+                        <a href="#top" id="to-top">Back to top ↑</a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+        <div class="launch" role="group" aria-label="Open the menu">
+            <button type="button" data-open-menu="a">Menu · A</button>
+            <button type="button" data-open-menu="b">Menu · B</button>
+            <button type="button" data-open-menu="c">Menu · C</button>
+        </div>
+
+        <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
+            <div class="menu-inner">
+                <a href="#">Work</a>
+                <a href="#">About</a>
+                <a href="#">Services</a>
+                <a href="#">Contact</a>
+                <p class="note" id="menu-note"></p>
+            </div>
+            <button type="button" class="close" id="menu-close">Close</button>
+        </div>
+
+        <!-- GSAP: the page's own, loaded once. -->
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/CustomEase.min.js"></script>
+        <script type="module">
+            import { bendEdge, revealEdge, releaseScrollShape } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@0.2.0/dist/index.js";
+            import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
+            const { gsap, ScrollTrigger, CustomEase } = window;
+            gsap.registerPlugin(ScrollTrigger, CustomEase);
+            const query = new URLSearchParams(location.search);
+            const withLenis = query.get("lenis") === "1";
+            const only = ["a", "b", "c"].includes(query.get("way")) ? query.get("way") : "";
+            // One smoothing: Lenis glides already, so the edge follows it as
+            // it is; the browser's own scroll is smoothed by scrub: 0.5.
+            const scrubAsked = query.get("scrub");
+            const scrub = scrubAsked === "true" ? true : scrubAsked === "0.5" ? 0.5 : withLenis ? true : 0.5;
+            let lenis = null;
+            if (withLenis) {
+                const { default: Lenis } = await import("https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs");
+                lenis = new Lenis({ autoRaf: true });
+            }
+            connectGsap({ gsap, ScrollTrigger, lenis });
+
+            const shapeWorks = CSS.supports("clip-path", "shape(from 0 0, line to 10px 10px)");
+            if (!shapeWorks) {
+                document.getElementById("b-badge").textContent = "B — shape · not in this browser: drawn as A";
+            }
+
+            // --- The edges: bendEdge, on a timeline of their own ---
+            const footerWay = ["a", "c"].includes(query.get("footer")) ? query.get("footer") : "b";
+            const bends = {};
+            document.querySelectorAll(".edge").forEach((el) => {
+                const footer = el.classList.contains("footer");
+                if (footer) el.dataset.way = footerWay;
+                const way = el.dataset.way;
+                if (!footer && only && only !== way) {
+                    el.hidden = true;
+                    return;
+                }
+                const name = footer ? "footer" : way;
+                const tl = gsap.timeline({
+                    scrollTrigger: {
+                        trigger: el,
+                        // A section: bent the most as its top comes in at the
+                        // screen's bottom, flat when its top is a fifth from the
+                        // screen's top. The footer: flat until its top is 20px
+                        // in, bent the most when the page ends.
+                        start: footer ? "top+=20 bottom" : "top bottom",
+                        end: footer ? "bottom bottom" : "top 20%",
+                        scrub,
+                        // The footer's lift is measured: again on a resize.
+                        invalidateOnRefresh: true,
+                    },
+                });
+                bends[name] = bendEdge(el, { gsap, from: footer ? 0 : 1, to: footer ? 1 : 0 });
+                tl.add(bends[name], 0);
+                // The footer's words: a little higher at first, in place at
+                // the end — slower than the page. Never more than most of
+                // the room above them, so nothing is ever cut off: the arch
+                // rises above the footer, never into it.
+                if (footer) {
+                    const inner = el.querySelector(".footer-inner");
+                    const lift = () => -0.6 * parseFloat(getComputedStyle(inner).paddingTop);
+                    tl.fromTo(inner, { y: lift }, { y: 0, ease: "none" }, 0);
+                }
+            });
+
+            // --- Pictures: each path from its d to its data-path-to while
+            // its picture crosses the screen — the band paths inside it, and
+            // the path of the clipPath it is clipped by. ---
+            document.querySelectorAll("[data-morph]").forEach((el) => {
+                const clipId = el.style.clipPath.match(/#([\w-]+)/)?.[1];
+                const paths = [
+                    ...el.querySelectorAll("path[data-path-to]"),
+                    ...(clipId ? document.getElementById(clipId).querySelectorAll("path[data-path-to]") : []),
+                ];
+                const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub } });
+                paths.forEach((path) => tl.to(path, { attr: { d: path.dataset.pathTo }, ease: "none" }, 0));
+            });
+
+            document.getElementById("to-top").addEventListener("click", (e) => {
+                e.preventDefault();
+                if (lenis) lenis.scrollTo(0);
+                else scrollTo({ top: 0, behavior: "smooth" });
+            });
+
+            // --- The menu: the same edge on a clock ---
+            // poppr.be's timing: 1 s in, 0.5 s out, cubic-bezier(0.4, 0, 0, 1).
+            CustomEase.create("poppr", "M0,0 C0.4,0 0,1 1,1");
+            const menu = document.getElementById("menu");
+            const notes = {
+                a: "A — clip: an SVG clipPath, its path written each frame.",
+                b: "B — shape: CSS shape(); the script writes only the progress.",
+                c: "C — cap: a fill grown by scaleY, an arch riding its edge; the words fade in, nothing clips them.",
+            };
+            const openMenu = (way) => {
+                // Another way: the panel let go and taken up again, so the
+                // package reads the new --pg-scroll-shape-way.
+                if (menu.dataset.way !== way) {
+                    releaseScrollShape(menu);
+                    menu.dataset.way = way;
+                }
+                document.getElementById("menu-note").textContent = notes[way];
+                menu.setAttribute("data-open", "");
+                menu.setAttribute("aria-hidden", "false");
+                document.documentElement.setAttribute("data-menu-open", "");
+                lenis?.stop();
+                bends.menu = revealEdge(menu, { gsap, to: 1, duration: 1, ease: "poppr" });
+                document.getElementById("menu-close").focus({ preventScroll: true });
+            };
+            const closeMenu = () => {
+                if (!menu.hasAttribute("data-open")) return;
+                bends.menu = revealEdge(menu, {
+                    gsap,
+                    to: 0,
+                    duration: 0.5,
+                    ease: "poppr",
+                    onComplete() {
+                        menu.removeAttribute("data-open");
+                        menu.setAttribute("aria-hidden", "true");
+                        document.documentElement.removeAttribute("data-menu-open");
+                        lenis?.start();
+                    },
+                });
+            };
+            document.querySelectorAll("[data-open-menu]").forEach((b) =>
+                b.addEventListener("click", () => openMenu(b.dataset.openMenu)),
+            );
+            document.getElementById("menu-close").addEventListener("click", closeMenu);
+            menu.querySelectorAll(".menu-inner a").forEach((a) =>
+                a.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    closeMenu();
+                }),
+            );
+            addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeMenu();
+            });
+
+            // The switches: each one a link to this page with one value changed.
+            document.querySelectorAll("[data-q]").forEach((a) => {
+                const next = new URLSearchParams(query);
+                if (a.dataset.v) next.set(a.dataset.q, a.dataset.v);
+                else next.delete(a.dataset.q);
+                a.href = `?${next}`;
+                if ((query.get(a.dataset.q) ?? "") === a.dataset.v) a.setAttribute("aria-current", "true");
+            });
+            document.getElementById("explain").textContent =
+                scrub === 0.5
+                    ? "scrub: 0.5 — the edge catches up with the scroll over half a second: soft, a little elastic." +
+                      (withLenis ? " On top of Lenis's glide that is twice: heavy." : "")
+                    : "scrub: true — the edge is exactly where the scroll is." +
+                      (withLenis ? " Lenis smooths the scroll itself." : " Without Lenis, a mouse wheel's steps show.");
+
+            // What is running, and how smoothly: frames in the last second,
+            // and the longest gap between two.
+            const status = document.getElementById("status");
+            let frames = 0;
+            let fps = 0;
+            let worst = 0;
+            let worstShown = 0;
+            let since = performance.now();
+            let last = since;
+            // Each edge's tween: its target holds the value, as drawn.
+            const fmt = (t) => (t === undefined ? "  –  " : t.targets()[0].value.toFixed(3));
+            const show = (now) => {
+                frames++;
+                worst = Math.max(worst, now - last);
+                last = now;
+                if (now - since >= 1000) {
+                    fps = Math.round((frames * 1000) / (now - since));
+                    worstShown = worst;
+                    frames = 0;
+                    worst = 0;
+                    since = now;
+                }
+                status.textContent =
+                    `Lenis   : ${lenis ? "on, via gsap-connector" : "off"}\n` +
+                    `scrub   : ${scrub}\n` +
+                    `shape() : ${shapeWorks ? "yes" : "no"}\n` +
+                    `edge A  : ${fmt(bends.a)}\n` +
+                    `edge B  : ${fmt(bends.b)}\n` +
+                    `edge C  : ${fmt(bends.c)}\n` +
+                    `footer  : ${fmt(bends.footer)} (${footerWay.toUpperCase()})\n` +
+                    `menu    : ${fmt(bends.menu)}${menu.dataset.way ? ` (${menu.dataset.way.toUpperCase()})` : ""}\n` +
+                    `fps     : ${fps} · longest ${worstShown.toFixed(1)} ms`;
+                requestAnimationFrame(show);
+            };
+            requestAnimationFrame(show);
+        </script>
+        <script>
+            // The colour-scheme switch: one choice for every example, kept in this
+            // browser — an example open in another tab follows it.
+            (() => {
+                const key = "pg-example-scheme";
+                const root = document.documentElement;
+                const system = matchMedia("(prefers-color-scheme: dark)");
+                const buttons = document.querySelectorAll("[data-scheme-choice]");
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem(key) || "system";
+                } catch {}
+                const apply = () => {
+                    const dark = choice === "dark" || (choice === "system" && system.matches);
+                    root.dataset.scheme = dark ? "dark" : "light";
+                    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.schemeChoice === choice)));
+                };
+                buttons.forEach((b) =>
+                    b.addEventListener("click", () => {
+                        choice = b.dataset.schemeChoice;
+                        try {
+                            localStorage.setItem(key, choice);
+                        } catch {}
+                        apply();
+                    }),
+                );
+                system.addEventListener("change", apply);
+                addEventListener("storage", (e) => {
+                    if (e.key !== key) return;
+                    choice = e.newValue || "system";
+                    apply();
+                });
+                apply();
+            })();
+        </script>
+    </body>
+</html>

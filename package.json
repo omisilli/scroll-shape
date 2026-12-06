@@ -1,7 +1,7 @@
 {
     "name": "@plusguard/scroll-shape",
-    "version": "0.1.0",
-    "description": "Shapes that move with the scroll: section edges that curve as they come into view and flatten as the page goes on, and SVG paths that morph from one shape to another. Driven by your own GSAP ScrollTrigger, with or without Lenis; the shape is CSS, so each screen size can set its own. Takes your GSAP, no second copy.",
+    "version": "0.2.0",
+    "description": "Edges that bend with the scroll: a section whose top comes in curved and flattens, a footer that bends as the page ends, a menu whose edge sweeps down as it opens. On your own GSAP ScrollTrigger, with or without Lenis; drawn by CSS shape(), an SVG clipPath or a same-colour arch, chosen in CSS. Takes your GSAP, no second copy.",
     "type": "module",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
