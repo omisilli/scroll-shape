@@ -37,11 +37,11 @@ so the page has one copy. On a page with Lenis, connect the two with
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.1/index.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
-    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.0/dist/index.js";
+    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.1/dist/index.js";
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
     // …
@@ -125,8 +125,8 @@ digits, `-` and `_`; each name once on a page) and put `early.js` in
 
 ```html
 <head>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.0/index.css" />
-    <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.0/early.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.1/index.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.1/early.js"></script>
 </head>
 …
 <footer data-pg-scroll-shape-early="footer">…</footer>
@@ -412,6 +412,12 @@ for each way; with and without Lenis (`?lenis=1`), one way alone
 shapes change with the scroll: every ready shape, and bands of the
 page's own. Then cards that lean with the speed, and an edge that lags
 behind.
+
+[`examples/react/Example.tsx`](examples/react/Example.tsx) — the same,
+as components for Next (App Router): a bending section, the footer, a
+picture that morphs, a picture with bands, leaning cards, an edge that
+lags, and the menu — each calling the package inside `useGSAP`, with
+`releaseScrollShape` as its cleanup.
 
 The picture sections follow Codrops' [On-Scroll Path
 Animations](https://github.com/codrops/OnScrollPathAnimations) (MIT).
