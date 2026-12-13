@@ -37,11 +37,11 @@ so the page has one copy. On a page with Lenis, connect the two with
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.1/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.2/index.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
-    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.1/dist/index.js";
+    import { bendEdge } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.2/dist/index.js";
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
     // …
@@ -125,8 +125,8 @@ digits, `-` and `_`; each name once on a page) and put `early.js` in
 
 ```html
 <head>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.1/index.css" />
-    <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.1/early.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.2/index.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-shape@1.0.2/early.js"></script>
 </head>
 …
 <footer data-pg-scroll-shape-early="footer">…</footer>
