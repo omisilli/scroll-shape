@@ -413,11 +413,12 @@ shapes change with the scroll: every ready shape, and bands of the
 page's own. Then cards that lean with the speed, and an edge that lags
 behind.
 
-[`examples/react/Example.tsx`](examples/react/Example.tsx) — the same,
-as components for Next (App Router): a bending section, the footer, a
-picture that morphs, a picture with bands, leaning cards, an edge that
+[`examples/react/Example.tsx`](examples/react/Example.tsx) — the same
+page, as components for Next (App Router): a bending section, the footer,
+a picture that morphs, a picture with bands, leaning cards, an edge that
 lags, and the menu — each calling the package inside `useGSAP`, with
-`releaseScrollShape` as its cleanup.
+`releaseScrollShape` as its cleanup — with the same switches in the
+address and the same status panel.
 
 The picture sections follow Codrops' [On-Scroll Path
 Animations](https://github.com/codrops/OnScrollPathAnimations) (MIT).
